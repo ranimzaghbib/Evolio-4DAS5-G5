@@ -182,6 +182,7 @@
             ${catName ? `<div class="cs-fact"><i class="fa-solid fa-folder"></i><span><small>Catégorie</small><strong>${esc(catName)}</strong></span></div>` : ''}
             <div class="cs-fact"><i class="fa-solid fa-signal"></i><span><small>Niveau</small><strong>${esc(course.level || '—')}</strong></span></div>
           </div>
+          <a class="btn btn-primary" href="../quiz-service/index.html?courseId=${encodeURIComponent(course.id)}" style="margin-bottom:12px"><i class="fa-solid fa-clipboard-question"></i> Passer le quiz du cours</a>
           <a class="btn btn-light" href="index.html"><i class="fa-solid fa-grip"></i> Voir tous mes cours</a>
         </aside>
       </div>`;

@@ -18,6 +18,7 @@
 
     render() {
       const onCourses = location.pathname.includes('/course-service/');
+      const onQuiz = location.pathname.includes('/quiz-service/');
       this.innerHTML = `
         <nav class="evn" aria-label="Navigation principale">
           <a href="${url('homepage/index.html')}" class="logo" aria-label="Evolio — accueil">evolio<span class="logo-dot"></span></a>
@@ -39,6 +40,7 @@
               </div>
             </div>
 
+            <a class="evn-link ${onQuiz ? 'is-active' : ''}" href="${url('quiz-service/index.html')}"><i class="fa-solid fa-clipboard-question"></i> Quiz</a>
             <a class="evn-link" href="${url('homepage/index.html#about')}">À propos</a>
           </div>
 

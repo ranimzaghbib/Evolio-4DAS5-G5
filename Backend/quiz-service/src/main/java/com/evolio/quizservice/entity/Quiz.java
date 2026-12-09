@@ -22,6 +22,15 @@ public class Quiz {
     // Référence vers course-service (id MongoDB, pas de clé étrangère) : obligatoire
     private String courseId;
 
+    // Copie des infos du cours (titre, description, niveau) : le quiz reste affiché
+    // avec son cours même si le cours est supprimé ensuite dans course-service
+    private String courseTitle;
+
+    @Column(length = 5000)
+    private String courseDescription;
+
+    private String courseLevel;
+
     // Durée en minutes
     private Integer duration;
 
