@@ -25,6 +25,9 @@
         <module>quiz-service</module>
         <module>community-service</module>
         <module>recommendation-service</module>
+        <module>eureka-server</module>
+        <module>Gateway</module>
+        <module>messagerie-service</module>
     </modules>
 
     <properties>

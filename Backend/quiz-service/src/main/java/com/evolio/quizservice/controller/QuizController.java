@@ -1,5 +1,6 @@
 package com.evolio.quizservice.controller;
 
+import com.evolio.quizservice.dto.QuizPlayResponse;
 import com.evolio.quizservice.dto.SubmitAttemptRequest;
 import com.evolio.quizservice.entity.Attempt;
 import com.evolio.quizservice.entity.Question;
@@ -22,13 +23,19 @@ public class QuizController {
     private final AttemptService attemptService;
 
     @GetMapping
-    public List<Quiz> findAll(@RequestParam(required = false) Long courseId) {
+    public List<Quiz> findAll(@RequestParam(required = false) String courseId) {
         return quizService.findAll(courseId);
     }
 
     @GetMapping("/{id}")
     public Quiz findById(@PathVariable Long id) {
         return quizService.findById(id);
+    }
+
+    // Vue "étudiant" : le quiz sans les bonnes réponses
+    @GetMapping("/{id}/play")
+    public QuizPlayResponse play(@PathVariable Long id) {
+        return QuizPlayResponse.from(quizService.findById(id));
     }
 
     @PostMapping
