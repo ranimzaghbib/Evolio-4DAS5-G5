@@ -19,8 +19,8 @@ public class Quiz {
 
     private String title;
 
-    // Référence vers course-service (pas de clé étrangère) : null = quiz général
-    private Long courseId;
+    // Référence vers course-service (id MongoDB, pas de clé étrangère) : obligatoire
+    private String courseId;
 
     // Durée en minutes
     private Integer duration;
