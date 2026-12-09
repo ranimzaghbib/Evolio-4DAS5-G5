@@ -1,0 +1,21 @@
+/* ==========================================================
+   Footer Evolio — composant <evolio-footer>
+   ========================================================== */
+evolio-footer { display: block; }
+
+.evf { padding: 60px 0 40px; border-top: 1px solid var(--line); margin-top: 40px; }
+.evf .logo span { color: var(--teal); }
+.evf-top { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 40px; padding-bottom: 50px; }
+.evf-description { max-width: 300px; color: var(--muted); line-height: 1.85; font-size: 14px; margin-top: 16px; }
+.evf-links { display: flex; gap: 65px; flex-wrap: wrap; }
+.evf-links h4 { margin-bottom: 18px; font: 800 14px 'Manrope', sans-serif; color: var(--ink); }
+.evf-links a { display: block; color: var(--muted); font-size: 13px; margin-bottom: 12px; transition: color .2s; }
+.evf-links a:hover { color: var(--teal); }
+.evf-bottom {
+  border-top: 1px solid var(--line);
+  padding-top: 24px;
+  color: var(--muted);
+  font-size: 12px;
+  display: flex; justify-content: space-between; flex-wrap: wrap; gap: 15px;
+}
+@media (max-width: 500px) { .evf-links { gap: 35px; } }

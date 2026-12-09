@@ -1,0 +1,128 @@
+/* ==========================================================
+   Page "Mes cours" — liste + détail d'un cours
+   ========================================================== */
+.cs-main { padding: 30px 0 60px; min-height: 60vh; }
+
+/* ---------- En-tête de la liste ---------- */
+.cs-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 30px; flex-wrap: wrap; margin-bottom: 40px; }
+.cs-head h1 { font: 800 clamp(38px, 5vw, 58px)/1.08 'Manrope', sans-serif; letter-spacing: -2.5px; }
+.cs-head h1 span { color: var(--teal); }
+.cs-head p { color: var(--muted); line-height: 1.8; margin-top: 12px; max-width: 520px; }
+
+.cs-search { position: relative; width: min(340px, 100%); }
+.cs-search i { position: absolute; left: 18px; top: 50%; translate: 0 -50%; color: var(--muted); }
+.cs-search input {
+  width: 100%; padding: 16px 18px 16px 48px; border-radius: 16px;
+  border: 1.5px solid var(--line); background: white; font: 600 14px 'DM Sans', sans-serif; color: var(--ink);
+  transition: border-color .25s, box-shadow .25s; outline: none;
+}
+.cs-search input:focus { border-color: var(--teal); box-shadow: 0 0 0 4px rgba(16,128,114,.1); }
+
+.cs-banner {
+  display: flex; align-items: center; gap: 12px; padding: 14px 18px; margin-bottom: 28px;
+  border-radius: 16px; background: var(--coral-soft); color: #b8472b; font-size: 13px; font-weight: 600; line-height: 1.6;
+}
+
+/* ---------- Grille de cartes ---------- */
+.cs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 28px; }
+.cs-card {
+  display: flex; flex-direction: column; background: white; border: 1px solid var(--line);
+  border-radius: 28px; overflow: hidden; transition: all .35s var(--ease);
+}
+.cs-card:hover { transform: translateY(-8px); box-shadow: var(--shadow-hover); border-color: rgba(16,128,114,.2); }
+.cs-cover { position: relative; height: 150px; display: grid; place-items: center; font-size: 44px; overflow: hidden; }
+.cs-cover::before, .cs-cover::after { content: ""; position: absolute; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.55); }
+.cs-cover::before { width: 190px; height: 190px; right: -50px; top: -70px; }
+.cs-cover::after { width: 120px; height: 120px; left: -30px; bottom: -50px; }
+.cs-cover i { position: relative; transition: transform .5s var(--ease); }
+.cs-card:hover .cs-cover i { transform: scale(1.15) rotate(-6deg); }
+.tone-0.cs-cover { background: linear-gradient(135deg, #d8f3ec, #edf7f0); color: var(--teal); }
+.tone-1.cs-cover { background: linear-gradient(135deg, #ffe3d9, #fff2ed); color: var(--coral-ink); }
+.tone-2.cs-cover { background: linear-gradient(135deg, #e7e0ff, #f6f3ff); color: var(--lavender-ink); }
+
+.cs-body { padding: 26px 26px 28px; display: flex; flex-direction: column; flex: 1; }
+.cs-tags { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+.cs-tag { background: var(--mint); color: var(--teal-dark); font-size: 11px; font-weight: 800; letter-spacing: .5px; padding: 5px 12px; border-radius: 20px; text-transform: uppercase; }
+.cs-tag.alt { background: #f1f4f3; color: var(--muted); }
+.cs-body h3 { font: 800 21px/1.25 'Manrope'; letter-spacing: -.5px; margin-bottom: 10px; }
+.cs-body p { color: var(--muted); font-size: 14px; line-height: 1.75; flex: 1; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.cs-meta { display: flex; gap: 18px; margin: 20px 0; font-size: 13px; font-weight: 700; color: #556c67; }
+.cs-meta i { color: var(--teal); margin-right: 6px; }
+.cs-open { align-self: stretch; padding: 14px 20px; }
+
+/* ---------- États vides / chargement ---------- */
+.cs-empty { text-align: center; padding: 80px 20px; color: var(--muted); }
+.cs-empty i { font-size: 44px; color: var(--teal); background: var(--mint); width: 96px; height: 96px; display: inline-grid; place-items: center; border-radius: 50%; margin-bottom: 22px; }
+.cs-empty h3 { font: 800 22px 'Manrope'; color: var(--ink); margin-bottom: 8px; }
+.cs-skel { height: 340px; border-radius: 28px; background: linear-gradient(90deg,#f1f6f3 25%,#e7f0eb 50%,#f1f6f3 75%); background-size: 200% 100%; animation: csSkel 1.2s linear infinite; }
+@keyframes csSkel { to { background-position: -200% 0; } }
+
+/* ---------- Détail d'un cours ---------- */
+.cs-back { display: inline-flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 700; color: var(--muted); margin-bottom: 26px; transition: color .2s, gap .25s var(--ease); }
+.cs-back:hover { color: var(--teal); gap: 14px; }
+
+.cs-hero {
+  position: relative; overflow: hidden; border-radius: 36px; padding: 56px 56px 52px; color: white;
+  background: linear-gradient(135deg, var(--teal-dark) 0%, var(--teal) 100%);
+  box-shadow: 0 30px 70px rgba(16,128,114,.25); margin-bottom: 36px;
+}
+.cs-hero::before, .cs-hero::after { content: ""; position: absolute; border: 1.5px solid rgba(255,255,255,.12); border-radius: 50%; width: 320px; height: 320px; pointer-events: none; }
+.cs-hero::before { right: -90px; top: -130px; }
+.cs-hero::after { right: 120px; bottom: -190px; }
+.cs-hero .cs-tags { margin-bottom: 20px; }
+.cs-hero .cs-tag { background: rgba(255,255,255,.16); color: white; }
+.cs-hero .cs-tag.live { background: var(--lime); color: var(--ink); }
+.cs-hero h1 { font: 800 clamp(34px, 4.6vw, 54px)/1.1 'Manrope'; letter-spacing: -2.2px; max-width: 760px; margin-bottom: 18px; }
+.cs-hero p { color: #d1eee5; line-height: 1.85; max-width: 640px; font-size: 16px; }
+
+.cs-layout { display: grid; grid-template-columns: 1fr 320px; gap: 36px; align-items: start; }
+.cs-layout h2 { font: 800 26px 'Manrope'; letter-spacing: -1px; margin-bottom: 22px; }
+
+/* Modules (accordéon) */
+.cs-modules { display: grid; gap: 14px; }
+.cs-module { background: white; border: 1px solid var(--line); border-radius: 22px; overflow: hidden; transition: border-color .25s, box-shadow .25s; }
+.cs-module.is-open { border-color: rgba(16,128,114,.3); box-shadow: 0 15px 40px rgba(16,128,114,.07); }
+.cs-module-btn { width: 100%; display: flex; align-items: center; gap: 18px; padding: 20px 24px; text-align: left; }
+.cs-num { flex: none; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 14px; background: var(--mint); color: var(--teal); font-weight: 800; font-size: 15px; }
+.cs-module-txt { flex: 1; min-width: 0; }
+.cs-module-txt strong { display: block; font: 800 17px 'Manrope'; margin-bottom: 3px; }
+.cs-module-txt small { color: var(--muted); font-size: 13px; }
+.cs-chev { color: var(--muted); font-size: 13px; transition: transform .35s var(--ease); }
+.cs-module.is-open .cs-chev { transform: rotate(180deg); color: var(--teal); }
+.cs-module-panel { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .4s var(--ease); }
+.cs-module.is-open .cs-module-panel { grid-template-rows: 1fr; }
+.cs-module-inner { overflow: hidden; }
+.cs-res-list { display: grid; gap: 8px; padding: 0 18px 18px; }
+.cs-module-desc { padding: 0 24px 14px; color: var(--muted); font-size: 14px; line-height: 1.7; }
+.cs-res { display: flex; align-items: center; gap: 14px; padding: 12px 14px; background: #f4f8f6; border-radius: 14px; font-size: 14px; font-weight: 700; transition: background .2s, transform .25s var(--ease); }
+a.cs-res:hover { background: var(--mint); transform: translateX(4px); }
+.cs-res-ico { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; background: white; color: var(--teal); flex: none; }
+.cs-res[data-type="VIDEO"] .cs-res-ico { color: var(--coral-ink); }
+.cs-res[data-type="PDF"] .cs-res-ico { color: #d64545; }
+.cs-res[data-type="PRESENTATION"] .cs-res-ico { color: var(--lavender-ink); }
+.cs-res-name { flex: 1; min-width: 0; }
+.cs-res-type { font-size: 11px; font-weight: 800; letter-spacing: .5px; text-transform: uppercase; color: var(--muted); }
+.cs-res > .fa-arrow-up-right-from-square { font-size: 11px; color: var(--teal); opacity: 0; transition: opacity .2s; }
+a.cs-res:hover > .fa-arrow-up-right-from-square { opacity: 1; }
+.cs-nores { padding: 4px 24px 20px; color: var(--muted); font-size: 13px; }
+
+/* Résumé latéral */
+.cs-side { position: sticky; top: 24px; background: white; border: 1px solid var(--line); border-radius: 28px; padding: 28px; box-shadow: var(--shadow); }
+.cs-side h3 { font: 800 16px 'Manrope'; margin-bottom: 20px; }
+.cs-facts { display: grid; gap: 16px; }
+.cs-fact { display: flex; align-items: center; gap: 14px; font-size: 14px; }
+.cs-fact i { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--mint); color: var(--teal); flex: none; }
+.cs-fact:nth-child(2) i { background: var(--coral-soft); color: var(--coral-ink); }
+.cs-fact:nth-child(3) i { background: var(--lavender); color: var(--lavender-ink); }
+.cs-fact small { display: block; color: var(--muted); font-size: 12px; font-weight: 500; }
+.cs-fact strong { font-weight: 800; }
+.cs-side .btn { width: 100%; margin-top: 24px; }
+
+@media (max-width: 950px) {
+  .cs-layout { grid-template-columns: 1fr; }
+  .cs-side { position: static; order: -1; }
+  .cs-hero { padding: 38px 26px; border-radius: 28px; }
+}
+@media (max-width: 500px) {
+  .cs-grid { grid-template-columns: 1fr; }
+}
