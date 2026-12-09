@@ -39,7 +39,7 @@ public class QuizService {
 
     public Quiz create(Quiz quiz) {
         quiz.setId(null);
-        checkCourseExists(quiz.getCourseId());
+        copyCourse(quiz, checkCourseExists(quiz.getCourseId()));
         if (quiz.getQuestions() == null) {
             quiz.setQuestions(new java.util.ArrayList<>());
         }
@@ -50,7 +50,9 @@ public class QuizService {
     public Quiz update(Long id, Quiz data) {
         Quiz quiz = findById(id);
         if (data.getCourseId() == null || !Objects.equals(quiz.getCourseId(), data.getCourseId())) {
-            checkCourseExists(data.getCourseId());
+            copyCourse(quiz, checkCourseExists(data.getCourseId()));
+        } else {
+            refreshCourse(quiz);
         }
         quiz.setTitle(data.getTitle());
         quiz.setCourseId(data.getCourseId());
@@ -74,9 +76,28 @@ public class QuizService {
         quizRepository.delete(quiz);
     }
 
+    private void copyCourse(Quiz quiz, CourseDTO course) {
+        quiz.setCourseTitle(course.getTitle());
+        quiz.setCourseDescription(course.getDescription());
+        quiz.setCourseLevel(course.getLevel());
+    }
+
+    // Même cours : on met à jour la copie si le cours existe encore.
+    // S'il a été supprimé ou si course-service est arrêté, on garde la copie actuelle.
+    private void refreshCourse(Quiz quiz) {
+        try {
+            CourseDTO course = courseClient.getCourseById(quiz.getCourseId());
+            if (course != null) {
+                copyCourse(quiz, course);
+            }
+        } catch (RuntimeException e) {
+            // pas bloquant : le quiz reste modifiable sans course-service
+        }
+    }
+
     // Chaque quiz est affecté à un cours : appel synchrone (OpenFeign) vers course-service
     // pour vérifier que le cours existe.
-    private void checkCourseExists(String courseId) {
+    private CourseDTO checkCourseExists(String courseId) {
         if (courseId == null || courseId.isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "Le quiz doit être affecté à un cours (courseId obligatoire)");
@@ -86,6 +107,7 @@ public class QuizService {
             if (course == null) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cours introuvable : " + courseId);
             }
+            return course;
         } catch (FeignException.NotFound e) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cours introuvable : " + courseId);
         } catch (FeignException e) {

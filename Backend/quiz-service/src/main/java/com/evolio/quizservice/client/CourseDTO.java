@@ -13,5 +13,7 @@ import lombok.Setter;
 public class CourseDTO {
     private String id;
     private String title;
+    private String description;
+    private String level;
     private String status;
 }

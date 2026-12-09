@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Evolio — Learn without limits</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+  <!-- Socle commun + composants + style de cette page -->
+  <link rel="stylesheet" href="../shared/base.css">
+  <link rel="stylesheet" href="../navbar/navbar.css">
+  <link rel="stylesheet" href="../footer/footer.css">
+  <link rel="stylesheet" href="home.css">
+
+  <script src="../shared/reveal.js"></script>
+  <script src="../shared/demo-courses.js"></script>
+  <script src="../shared/courses-api.js"></script>
+  <script src="../navbar/navbar.js"></script>
+  <script src="../footer/footer.js"></script>
+</head>
+<body>
+
+<div class="container">
+
+  <evolio-navbar></evolio-navbar>
+
+  <main>
+    <!-- HERO -->
+    <div class="hero">
+      <div>
+        <div class="eyebrow">
+          <i class="fa-solid fa-wand-magic-sparkles"></i>
+          Your next chapter starts here
+        </div>
+
+        <h1>
+          Learn more.<br>
+          Become <span>more.</span>
+        </h1>
+
+        <p class="hero-description">
+          Le monde évolue. Et vous aussi. Découvrez une nouvelle façon
+          d'apprendre, développez vos compétences et construisez
+          la prochaine version de vous-même.
+        </p>
+
+        <div class="hero-buttons">
+          <a href="../course-service/index.html" class="btn btn-primary">
+            Explorer les formations <i class="fa-solid fa-arrow-right"></i>
+          </a>
+          <a href="#features" class="btn btn-light">Découvrir Evolio</a>
+        </div>
+
+        <div class="hero-note">
+          <div class="avatar-stack">
+            <img src="https://i.pravatar.cc/100?img=47" alt="Apprenante">
+            <img src="https://i.pravatar.cc/100?img=12" alt="Apprenant">
+            <img src="https://i.pravatar.cc/100?img=32" alt="Apprenante">
+          </div>
+          <span>Rejoignez plus de 12 000 esprits curieux.</span>
+        </div>
+      </div>
+
+      <div class="visual">
+        <div class="visual-bg"></div>
+
+        <div class="float-card float-one">
+          <i class="fa-solid fa-bolt" style="color:#f59e0b;"></i> Keep growing!
+        </div>
+
+        <div class="learning-card">
+          <div class="card-top">
+            <div class="card-icon"><i class="fa-solid fa-graduation-cap"></i></div>
+            <span class="live">● LIVE SESSION</span>
+          </div>
+
+          <h3>Your learning space</h3>
+          <p>Small steps. Big transformations.</p>
+
+          <div class="progress-info">
+            <span>Weekly progress</span>
+            <span style="color:var(--teal);">78%</span>
+          </div>
+          <div class="progress"><div></div></div>
+
+          <div class="lesson-list">
+            <div class="lesson"><i class="fa-solid fa-code"></i> Web Development</div>
+            <div class="lesson"><i class="fa-solid fa-lightbulb"></i> Creative Thinking</div>
+            <div class="lesson"><i class="fa-solid fa-chart-line"></i> Business Skills</div>
+          </div>
+        </div>
+
+        <div class="float-card float-two">
+          <i class="fa-solid fa-star" style="color:#f59e0b;"></i> Progress feels good.
+        </div>
+      </div>
+    </div>
+
+    <!-- BANDEAU -->
+    <div class="trust">
+      <p>LEARNING THAT MOVES WITH YOU</p>
+      <div class="trust-logos">
+        <span>CREATE.</span><span>DISCOVER.</span><span>EVOLVE.</span><span>REPEAT.</span>
+      </div>
+    </div>
+
+    <!-- POURQUOI EVOLIO -->
+    <section id="features">
+      <div class="section-heading reveal">
+        <div class="eyebrow">A better way to learn</div>
+        <h2>Learning should feel like <span style="color:var(--teal)">progress.</span></h2>
+        <p>Pas de pression. Pas de limites. Juste les bons outils pour avancer vers vos objectifs à votre propre rythme.</p>
+      </div>
+
+      <div class="features">
+        <article class="feature-card reveal">
+          <div class="feature-icon"><i class="fa-solid fa-compass"></i></div>
+          <h3>Learn your way</h3>
+          <p>Choisissez votre rythme, vos objectifs et les compétences clés que vous souhaitez développer.</p>
+        </article>
+
+        <article class="feature-card reveal">
+          <div class="feature-icon"><i class="fa-solid fa-wand-magic-sparkles"></i></div>
+          <h3>Make it practical</h3>
+          <p>Transformez instantanément les connaissances en compétences grâce à des expériences concrètes et immersives.</p>
+        </article>
+
+        <article class="feature-card reveal">
+          <div class="feature-icon"><i class="fa-solid fa-seedling"></i></div>
+          <h3>Grow every day</h3>
+          <p>Suivez vos progrès, restez motivé au quotidien et célébrez chaque nouvelle étape franchie.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- PARCOURS -->
+    <div class="path-section reveal" id="parcours">
+      <div class="path-content">
+        <div>
+          <div class="eyebrow">Your journey, your rules</div>
+          <h2>One step at a time. A whole new future.</h2>
+          <p>
+            Chaque parcours commence par une simple décision.
+            Evolio vous accompagne de la découverte à la maîtrise,
+            avec une expérience épurée et conçue pour votre épanouissement.
+          </p>
+          <a href="../course-service/index.html" class="btn btn-primary">
+            Find your path <i class="fa-solid fa-arrow-right"></i>
+          </a>
+        </div>
+
+        <div class="path-steps">
+          <div class="step reveal">
+            <div class="step-number">01</div>
+            <div><h4>Discover</h4><p>Explorez les domaines qui éveillent votre curiosité.</p></div>
+          </div>
+          <div class="step reveal">
+            <div class="step-number">02</div>
+            <div><h4>Learn</h4><p>Développez vos compétences à votre propre rythme.</p></div>
+          </div>
+          <div class="step reveal">
+            <div class="step-number">03</div>
+            <div><h4>Evolve</h4><p>Transformez vos nouveaux acquis en opportunités.</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- APPEL À L'ACTION -->
+    <div class="cta-wrapper" id="start">
+      <div class="cta reveal">
+        <h2>Your potential has no limits.</h2>
+        <p>Le prochain chapitre de votre évolution commence aujourd'hui. Prêt à sauter le pas ?</p>
+        <a href="../course-service/index.html" class="btn">
+          Start your journey <i class="fa-solid fa-arrow-right"></i>
+        </a>
+      </div>
+    </div>
+  </main>
+
+  <evolio-footer></evolio-footer>
+
+</div>
+
+</body>
+</html>
