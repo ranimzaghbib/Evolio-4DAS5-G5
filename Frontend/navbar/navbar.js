@@ -1,0 +1,106 @@
+/* ==========================================================
+   <evolio-navbar> — barre de navigation réutilisable.
+   Dépend de : shared/courses-api.js (chargé avant).
+   Les liens sont calculés depuis l'emplacement de ce fichier :
+   la navbar fonctionne depuis n'importe quel dossier.
+   ========================================================== */
+(function () {
+  const FRONT = new URL('../', document.currentScript.src).href;
+  const url = (p) => FRONT + p;
+  const API = window.EvolioCourses;
+
+  class EvolioNavbar extends HTMLElement {
+    connectedCallback() {
+      this.render();
+      this.bind();
+      this.loadCourses();
+    }
+
+    render() {
+      const onCourses = location.pathname.includes('/course-service/');
+      this.innerHTML = `
+        <nav class="evn" aria-label="Navigation principale">
+          <a href="${url('homepage/index.html')}" class="logo" aria-label="Evolio — accueil">evolio<span class="logo-dot"></span></a>
+
+          <div class="evn-links" id="evn-links">
+            <a class="evn-link" href="${url('homepage/index.html#features')}">Pourquoi Evolio</a>
+            <a class="evn-link" href="${url('homepage/index.html#parcours')}">Nos parcours</a>
+
+            <div class="evn-item">
+              <button class="evn-link ${onCourses ? 'is-active' : ''}" type="button" aria-haspopup="true" aria-expanded="false" id="evn-courses-btn">
+                <i class="fa-solid fa-book-open"></i> Mes cours <i class="fa-solid fa-chevron-down evn-caret"></i>
+              </button>
+              <div class="evn-menu" id="evn-menu">
+                <div class="evn-panel">
+                  <div class="evn-panel-head"><span>Mes cours</span><span class="evn-badge" id="evn-badge" hidden></span></div>
+                  <div class="evn-courses" id="evn-courses"><div class="evn-skel"></div><div class="evn-skel"></div></div>
+                  <a class="evn-all" href="${url('course-service/index.html')}">Voir tous mes cours <i class="fa-solid fa-arrow-right"></i></a>
+                </div>
+              </div>
+            </div>
+
+            <a class="evn-link" href="${url('homepage/index.html#about')}">À propos</a>
+          </div>
+
+          <div class="evn-actions">
+            <a href="#" class="btn btn-light evn-login">Connexion</a>
+            <a href="${url('homepage/index.html#start')}" class="btn btn-primary">Commencer <i class="fa-solid fa-arrow-right"></i></a>
+            <button class="evn-burger" type="button" aria-label="Ouvrir le menu" aria-controls="evn-links" aria-expanded="false"><i class="fa-solid fa-bars"></i></button>
+          </div>
+        </nav>`;
+    }
+
+    bind() {
+      const item = this.querySelector('.evn-item');
+      const btn = this.querySelector('#evn-courses-btn');
+      const nav = this.querySelector('.evn');
+      const burger = this.querySelector('.evn-burger');
+
+      const setOpen = (open) => {
+        item.classList.toggle('is-open', open);
+        btn.setAttribute('aria-expanded', String(open));
+      };
+      btn.addEventListener('click', () => setOpen(!item.classList.contains('is-open')));
+      document.addEventListener('click', (e) => { if (!this.contains(e.target)) { setOpen(false); nav.classList.remove('is-mobile-open'); } });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { setOpen(false); nav.classList.remove('is-mobile-open'); } });
+
+      burger.addEventListener('click', () => {
+        const open = nav.classList.toggle('is-mobile-open');
+        burger.setAttribute('aria-expanded', String(open));
+        burger.firstElementChild.className = open ? 'fa-solid fa-xmark' : 'fa-solid fa-bars';
+      });
+    }
+
+    async loadCourses() {
+      const box = this.querySelector('#evn-courses');
+      const badge = this.querySelector('#evn-badge');
+      const { courses, demo } = await API.load();
+      const currentId = new URLSearchParams(location.search).get('id');
+
+      badge.hidden = false;
+      badge.textContent = demo ? 'Mode démo' : courses.length + ' cours';
+      badge.classList.toggle('is-demo', demo);
+
+      if (!courses.length) {
+        box.innerHTML = `<div class="evn-state">Vous n'avez pas encore de cours.<br>Ils apparaîtront ici dès leur publication.</div>`;
+        return;
+      }
+      const icons = ['fa-code', 'fa-lightbulb', 'fa-chart-line'];
+      box.innerHTML = courses.map((c, i) => {
+        const t = API.tone(i);
+        const modules = (c.modules || []).length;
+        return `
+          <a class="evn-course ${c.id === currentId ? 'is-current' : ''}" href="${url('course-service/index.html?id=' + encodeURIComponent(c.id))}">
+            <span class="evn-course-ico tone-${t}"><i class="fa-solid ${icons[t]}"></i></span>
+            <span class="evn-course-txt">
+              <strong>${API.esc(c.title)}</strong>
+              <small>${modules} module${modules > 1 ? 's' : ''}${c.level ? ' · ' + API.esc(c.level) : ''}</small>
+            </span>
+            <i class="fa-solid fa-arrow-right"></i>
+          </a>`;
+      }).join('');
+    }
+  }
+
+  customElements.define('evolio-navbar', EvolioNavbar);
+})();
