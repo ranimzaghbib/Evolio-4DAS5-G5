@@ -8,8 +8,10 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import tn.esprit.evolio.enrollment.exception.CouponAlreadyUsedException;
 import tn.esprit.evolio.enrollment.exception.CouponExhaustedException;
 import tn.esprit.evolio.enrollment.exception.CouponExpiredException;
@@ -172,6 +174,37 @@ public class GlobalExceptionHandler {
             PaymentFailedException ex,
             HttpServletRequest request) {
         return build(HttpStatus.PAYMENT_REQUIRED, ex.getMessage(), request);
+    }
+
+    // -------------------------------------------------------------------------
+    // HTTP 400 — Bad Request (paramètres de requête invalides)
+    // -------------------------------------------------------------------------
+
+    /**
+     * Intercepte les requêtes dont un paramètre de requête obligatoire est absent
+     * (ex. GET /api/payments sans learnerId).
+     * Sans ce handler, l'exception remontait au filet de sécurité générique
+     * et produisait un HTTP 500 trompeur au lieu d'un 400.
+     */
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public ResponseEntity<ErrorResponse> handleMissingServletRequestParameter(
+            MissingServletRequestParameterException ex,
+            HttpServletRequest request) {
+        return build(HttpStatus.BAD_REQUEST,
+                "Paramètre obligatoire manquant : " + ex.getParameterName(), request);
+    }
+
+    /**
+     * Intercepte les paramètres de requête ou variables de chemin mal typés
+     * (ex. learnerId ou {id} qui n'est pas un UUID valide).
+     * Retourne un 400 explicite plutôt qu'un 500.
+     */
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ErrorResponse> handleMethodArgumentTypeMismatch(
+            MethodArgumentTypeMismatchException ex,
+            HttpServletRequest request) {
+        return build(HttpStatus.BAD_REQUEST,
+                "Valeur invalide pour le paramètre : " + ex.getName(), request);
     }
 
     // -------------------------------------------------------------------------
