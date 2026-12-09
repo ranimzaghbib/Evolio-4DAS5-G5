@@ -1,8 +1,14 @@
 /* Cours d'exemple, utilisés UNIQUEMENT si course-service est injoignable
    (même forme que l'API /api/courses). */
+window.EVOLIO_DEMO_CATEGORIES = [
+  { id: 'cat-tech', name: 'Développement' },
+  { id: 'cat-creative', name: 'Créativité' },
+  { id: 'cat-business', name: 'Business' }
+];
+
 window.EVOLIO_DEMO_COURSES = [
   {
-    id: 'demo-web', title: 'Développement Web moderne', status: 'PUBLISHED', level: 'Débutant', language: 'Français',
+    id: 'demo-web', categoryId: 'cat-tech', title: 'Développement Web moderne', status: 'PUBLISHED', level: 'Débutant', language: 'Français',
     description: "Construisez vos premiers sites de A à Z : HTML, CSS et JavaScript, avec des projets concrets à chaque étape.",
     modules: [
       { id: 'm1', title: 'Les bases du HTML', position: 1, description: 'Structurer une page proprement.', resources: [
@@ -17,7 +23,7 @@ window.EVOLIO_DEMO_COURSES = [
     ]
   },
   {
-    id: 'demo-creative', title: 'Creative Thinking', status: 'PUBLISHED', level: 'Tous niveaux', language: 'Français',
+    id: 'demo-creative', categoryId: 'cat-creative', title: 'Creative Thinking', status: 'PUBLISHED', level: 'Tous niveaux', language: 'Français',
     description: "Des méthodes simples pour générer des idées, sortir du cadre et transformer l'inspiration en projets.",
     modules: [
       { id: 'm1', title: 'Libérer sa créativité', position: 1, description: '', resources: [
@@ -27,7 +33,7 @@ window.EVOLIO_DEMO_COURSES = [
     ]
   },
   {
-    id: 'demo-business', title: 'Business Skills', status: 'PUBLISHED', level: 'Intermédiaire', language: 'Français',
+    id: 'demo-business', categoryId: 'cat-business', title: 'Business Skills', status: 'PUBLISHED', level: 'Intermédiaire', language: 'Français',
     description: "Communication, gestion de projet et pilotage : les compétences clés pour évoluer en entreprise.",
     modules: [
       { id: 'm1', title: 'Communiquer avec impact', position: 1, description: '', resources: [

@@ -126,3 +126,12 @@ a.cs-res:hover > .fa-arrow-up-right-from-square { opacity: 1; }
 @media (max-width: 500px) {
   .cs-grid { grid-template-columns: 1fr; }
 }
+
+/* ---------- Catégories ---------- */
+.cs-tag.cat { background: var(--lavender); color: var(--lavender-ink); }
+.cs-tag i { margin-right: 4px; font-size: 10px; }
+.cs-filters { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 28px; }
+.cs-filters:empty { display: none; }
+.cs-chip { border: 1.5px solid var(--line); background: white; color: var(--ink); font: 700 13px 'DM Sans', sans-serif; padding: 9px 18px; border-radius: 30px; cursor: pointer; transition: all .25s var(--ease); }
+.cs-chip:hover { border-color: var(--teal); color: var(--teal); }
+.cs-chip.is-active { background: var(--teal); border-color: var(--teal); color: white; }
