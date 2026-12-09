@@ -1,10 +1,13 @@
 package com.evolio.quizservice.service;
 
+import com.evolio.quizservice.client.CourseClient;
+import com.evolio.quizservice.client.CourseDTO;
 import com.evolio.quizservice.entity.Option;
 import com.evolio.quizservice.entity.Question;
 import com.evolio.quizservice.entity.Quiz;
 import com.evolio.quizservice.repository.AttemptRepository;
 import com.evolio.quizservice.repository.QuizRepository;
+import feign.FeignException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -12,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
@@ -20,9 +24,10 @@ public class QuizService {
 
     private final QuizRepository quizRepository;
     private final AttemptRepository attemptRepository;
+    private final CourseClient courseClient;
 
     @Transactional(readOnly = true)
-    public List<Quiz> findAll(Long courseId) {
+    public List<Quiz> findAll(String courseId) {
         return courseId == null ? quizRepository.findAll() : quizRepository.findByCourseId(courseId);
     }
 
@@ -34,6 +39,7 @@ public class QuizService {
 
     public Quiz create(Quiz quiz) {
         quiz.setId(null);
+        checkCourseExists(quiz.getCourseId());
         if (quiz.getQuestions() == null) {
             quiz.setQuestions(new java.util.ArrayList<>());
         }
@@ -43,6 +49,9 @@ public class QuizService {
 
     public Quiz update(Long id, Quiz data) {
         Quiz quiz = findById(id);
+        if (data.getCourseId() == null || !Objects.equals(quiz.getCourseId(), data.getCourseId())) {
+            checkCourseExists(data.getCourseId());
+        }
         quiz.setTitle(data.getTitle());
         quiz.setCourseId(data.getCourseId());
         quiz.setDuration(data.getDuration());
@@ -63,6 +72,34 @@ public class QuizService {
         Quiz quiz = findById(id);
         ensureNoAttempts(id, "supprimer le quiz");
         quizRepository.delete(quiz);
+    }
+
+    // Chaque quiz est affecté à un cours : appel synchrone (OpenFeign) vers course-service
+    // pour vérifier que le cours existe.
+    private void checkCourseExists(String courseId) {
+        if (courseId == null || courseId.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Le quiz doit être affecté à un cours (courseId obligatoire)");
+        }
+        try {
+            CourseDTO course = courseClient.getCourseById(courseId);
+            if (course == null) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cours introuvable : " + courseId);
+            }
+        } catch (FeignException.NotFound e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cours introuvable : " + courseId);
+        } catch (FeignException e) {
+            // course-service a répondu avec une autre erreur (500, ...)
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "course-service a renvoyé une erreur, réessayez plus tard", e);
+        } catch (RuntimeException e) {
+            if (e instanceof ResponseStatusException rse) {
+                throw rse;
+            }
+            // Cas de panne : course-service arrêté ou absent d'Eureka
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "course-service indisponible : impossible de vérifier le cours " + courseId, e);
+        }
     }
 
     // Protège l'historique des tentatives : les réponses des étudiants référencent les questions
