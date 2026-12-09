@@ -19,13 +19,14 @@
   }
 
   /* ---------------- LISTE ---------------- */
-  function cardHtml(c, i) {
-    const t = API.tone(i), modules = (c.modules || []).length, res = API.countResources(c);
+  function cardHtml(c, i, categories) {
+    const t = API.tone(i), cat = API.categoryName(c, categories), modules = (c.modules || []).length, res = API.countResources(c);
     return `
       <article class="cs-card reveal">
         <div class="cs-cover tone-${t}"><i class="fa-solid ${COVER_ICONS[t]}"></i></div>
         <div class="cs-body">
           <div class="cs-tags">
+            ${cat ? `<span class="cs-tag cat"><i class="fa-solid fa-folder"></i> ${esc(cat)}</span>` : ''}
             ${c.level ? `<span class="cs-tag">${esc(c.level)}</span>` : ''}
             ${c.language ? `<span class="cs-tag alt">${esc(c.language)}</span>` : ''}
           </div>
@@ -56,15 +57,35 @@
         </label>
       </div>
       <div id="cs-banner"></div>
+      <div class="cs-filters" id="cs-filters" role="group" aria-label="Filtrer par catégorie"></div>
       <div class="cs-grid" id="cs-grid"><div class="cs-skel"></div><div class="cs-skel"></div><div class="cs-skel"></div></div>`;
 
-    const { courses, demo } = await API.load();
+    const { courses, categories, demo } = await API.load();
     document.getElementById('cs-banner').innerHTML = demo ? demoBanner() : '';
     const grid = document.getElementById('cs-grid');
 
+    /* Filtre par catégorie : uniquement les catégories qui ont au moins un cours */
+    let activeCat = '';
+    const used = categories.filter((k) => courses.some((c) => c.categoryId === k.id));
+    const filters = document.getElementById('cs-filters');
+    const drawFilters = () => {
+      if (!used.length) { filters.innerHTML = ''; return; }
+      const chip = (id, label) => `<button type="button" class="cs-chip ${activeCat === id ? 'is-active' : ''}" data-cat="${esc(id)}">${esc(label)}</button>`;
+      filters.innerHTML = chip('', 'Toutes') + used.map((k) => chip(k.id, k.name)).join('');
+    };
+    filters.addEventListener('click', (e) => {
+      const btn = e.target.closest('.cs-chip');
+      if (!btn) return;
+      activeCat = btn.dataset.cat;
+      drawFilters();
+      draw(document.getElementById('cs-q').value);
+    });
+    drawFilters();
+
     const draw = (q) => {
       const term = q.trim().toLowerCase();
-      const shown = courses.filter((c) => !term || (c.title + ' ' + (c.description || '')).toLowerCase().includes(term));
+      const shown = courses.filter((c) => (!activeCat || c.categoryId === activeCat)
+        && (!term || (c.title + ' ' + (c.description || '') + ' ' + API.categoryName(c, categories)).toLowerCase().includes(term)));
       if (!shown.length) {
         grid.outerHTML = `<div class="cs-empty" id="cs-grid"><i class="fa-solid fa-book-open"></i>
           <h3>${courses.length ? 'Aucun résultat' : "Vous n'avez pas encore de cours"}</h3>
@@ -73,7 +94,7 @@
       }
       const el = document.getElementById('cs-grid');
       el.className = 'cs-grid';
-      el.innerHTML = shown.map((c) => cardHtml(c, courses.indexOf(c))).join('');
+      el.innerHTML = shown.map((c) => cardHtml(c, courses.indexOf(c), categories)).join('');
       window.EvolioReveal.observe(el);
     };
     draw('');
@@ -117,7 +138,7 @@
 
   async function renderDetail(id) {
     app.innerHTML = `<div class="cs-skel" style="height:260px;margin-bottom:30px"></div><div class="cs-skel" style="height:200px"></div>`;
-    const { courses, demo } = await API.load();
+    const { courses, categories, demo } = await API.load();
     const course = courses.find((c) => String(c.id) === String(id));
 
     if (!course) {
@@ -130,6 +151,7 @@
     document.title = course.title + ' — Evolio';
     const modules = (course.modules || []).slice().sort((a, b) => (a.position || 0) - (b.position || 0));
     const nbRes = API.countResources(course);
+    const catName = API.categoryName(course, categories);
 
     app.innerHTML = `
       <a class="cs-back" href="index.html"><i class="fa-solid fa-arrow-left"></i> Tous mes cours</a>
@@ -137,6 +159,7 @@
       <header class="cs-hero">
         <div class="cs-tags">
           <span class="cs-tag live">● Cours publié</span>
+          ${catName ? `<span class="cs-tag"><i class="fa-solid fa-folder"></i> ${esc(catName)}</span>` : ''}
           ${course.level ? `<span class="cs-tag">${esc(course.level)}</span>` : ''}
           ${course.language ? `<span class="cs-tag">${esc(course.language)}</span>` : ''}
         </div>
@@ -156,6 +179,7 @@
           <div class="cs-facts">
             <div class="cs-fact"><i class="fa-solid fa-layer-group"></i><span><small>Modules</small><strong>${modules.length}</strong></span></div>
             <div class="cs-fact"><i class="fa-solid fa-paperclip"></i><span><small>Ressources</small><strong>${nbRes}</strong></span></div>
+            ${catName ? `<div class="cs-fact"><i class="fa-solid fa-folder"></i><span><small>Catégorie</small><strong>${esc(catName)}</strong></span></div>` : ''}
             <div class="cs-fact"><i class="fa-solid fa-signal"></i><span><small>Niveau</small><strong>${esc(course.level || '—')}</strong></span></div>
           </div>
           <a class="btn btn-light" href="index.html"><i class="fa-solid fa-grip"></i> Voir tous mes cours</a>
