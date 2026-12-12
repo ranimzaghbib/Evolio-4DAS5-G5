@@ -21,7 +21,7 @@
 }
 .qz-input:focus, .qz-select:focus { border-color: var(--teal); box-shadow: 0 0 0 4px rgba(16,128,114,.1); }
 .qz-input:disabled { background: #f4f7f5; color: var(--muted); }
-.qz-student { width: 300px; }
+.qz-student { width: 220px; }
 
 .qz-banner {
   display: flex; align-items: center; gap: 12px; padding: 14px 18px; margin-bottom: 28px;

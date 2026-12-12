@@ -19,9 +19,8 @@ public class Attempt {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // Identifiant de l'étudiant dans UserService (UUID), vérifié par OpenFeign à la soumission
-    @Column(name = "user_uuid")
-    private String userId;
+    // Identifiant de l'étudiant (viendra du token Keycloak)
+    private Long userId;
 
     private Integer score;
 
