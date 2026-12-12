@@ -8,6 +8,8 @@ import com.evolio.courseservice.entity.CourseStatus;
 import com.evolio.courseservice.entity.Module;
 import com.evolio.courseservice.entity.Resource;
 import com.evolio.courseservice.repository.CategoryRepository;
+import com.evolio.courseservice.messaging.CourseEvent;
+import com.evolio.courseservice.messaging.CourseEventPublisher;
 import com.evolio.courseservice.repository.CourseRepository;
 import lombok.RequiredArgsConstructor;
 import org.bson.types.ObjectId;
@@ -25,6 +27,7 @@ public class CourseService {
 
     private final CourseRepository courseRepository;
     private final CategoryRepository categoryRepository;
+    private final CourseEventPublisher eventPublisher;
 
     // Filtres optionnels : statut, catégorie ou formateur (un seul à la fois, par ordre de priorité)
     public List<Course> findAll(CourseStatus status, String categoryId, Long instructorId) {
@@ -59,11 +62,17 @@ public class CourseService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Un cours archivé ne peut plus être modifié");
         }
         apply(course, request);
-        return courseRepository.save(course);
+        Course saved = courseRepository.save(course);
+        // Asynchrone : on prévient quiz-service que le cours a changé
+        eventPublisher.publish(CourseEvent.updated(saved));
+        return saved;
     }
 
     public void delete(String id) {
-        courseRepository.delete(findById(id));
+        Course course = findById(id);
+        courseRepository.delete(course);
+        // Asynchrone : on prévient quiz-service que le cours est supprimé
+        eventPublisher.publish(CourseEvent.deleted(course));
     }
 
     public Course publish(String id) {

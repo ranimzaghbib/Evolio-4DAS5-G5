@@ -26,19 +26,35 @@
     toastTimer = setTimeout(() => { el.hidden = true; }, 4000);
   }
 
-  const studentId = () => Number(document.getElementById('student-id')?.value) || Q.readStudentId();
+  // L'étudiant est choisi parmi les utilisateurs de UserService (son id est un UUID)
+  const studentId = () => (document.getElementById('student-id')?.value || '').trim();
 
   function studentField() {
-    return `<label class="qz-field qz-student">Mon identifiant étudiant
-      <input id="student-id" class="qz-input" type="number" min="1" value="${Q.readStudentId()}"></label>`;
+    return `<label class="qz-field qz-student">Je suis
+      <select id="student-id" class="qz-select"><option value="">Chargement des étudiants…</option></select></label>`;
   }
 
-  function bindStudentField(onChange) {
-    const input = document.getElementById('student-id');
-    input.addEventListener('change', () => {
+  async function bindStudentField(onChange) {
+    let field = document.getElementById('student-id');
+    const saved = Q.readStudentId();
+    try {
+      const users = await Q.users();
+      if (!users.length) throw new Error('aucun étudiant dans UserService');
+      field.innerHTML = users.map((u) =>
+        `<option value="${esc(u.id)}">${esc((u.prenom || '') + ' ' + (u.nom || ''))} — ${esc(u.email || '')}</option>`).join('');
+      field.value = users.some((u) => u.id === saved) ? saved : users[0].id;
+    } catch (e) {
+      // UserService indisponible : on peut encore saisir l'UUID à la main
+      field.outerHTML = `<input id="student-id" class="qz-input" placeholder="UUID de l'étudiant" value="${esc(saved)}"
+        title="Liste indisponible (${esc(e.message)})">`;
+      field = document.getElementById('student-id');
+    }
+    Q.saveStudentId(studentId());
+    field.addEventListener('change', () => {
       Q.saveStudentId(studentId());
       if (onChange) onChange();
     });
+    if (onChange) onChange();
   }
 
   function errorBanner(message) {
@@ -149,13 +165,12 @@
 
     const drawAll = async () => {
       let attempts = [];
-      try { attempts = await Q.attempts({ userId: studentId() }); } catch (e) { /* affiché plus haut */ }
+      try { if (studentId()) attempts = await Q.attempts({ userId: studentId() }); } catch (e) { /* affiché plus haut */ }
       const mine = attempts.filter((a) => quizzes.some((q) => q.id === a.quiz?.id));
       drawQuizzes(quizzes, mine);
       drawAttempts(mine, quizzes);
     };
-    bindStudentField(drawAll);
-    await drawAll();
+    await bindStudentField(drawAll);
 
     document.getElementById('grid').addEventListener('click', (e) => {
       const btn = e.target.closest('[data-play]');
@@ -214,7 +229,7 @@
   /* ---------------- PASSAGE DU QUIZ ---------------- */
   async function startQuiz(quizId, courseId, courseName) {
     if (!studentId()) {
-      toast('Saisissez votre identifiant étudiant', 'error');
+      toast('Choisissez votre nom d\'étudiant', 'error');
       return;
     }
     let quiz;

@@ -43,6 +43,9 @@ public class Course {
 
     private List<Module> modules = new ArrayList<>();
 
+    // Nombre de quiz du cours, tenu à jour par les événements RabbitMQ de quiz-service
+    private Integer quizCount;
+
     @CreatedDate
     private LocalDateTime createdAt;
 

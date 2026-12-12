@@ -15,7 +15,7 @@ public class AttemptController {
     private final AttemptService attemptService;
 
     @GetMapping
-    public List<Attempt> find(@RequestParam(required = false) Long userId,
+    public List<Attempt> find(@RequestParam(required = false) String userId,
                               @RequestParam(required = false) Long quizId) {
         return attemptService.find(userId, quizId);
     }

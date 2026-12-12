@@ -7,6 +7,8 @@ import com.evolio.quizservice.entity.Option;
 import com.evolio.quizservice.entity.Question;
 import com.evolio.quizservice.entity.Quiz;
 import com.evolio.quizservice.entity.StudentAnswer;
+import com.evolio.quizservice.client.UserClient;
+import feign.FeignException;
 import com.evolio.quizservice.repository.AttemptRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -19,6 +21,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -29,6 +32,7 @@ public class AttemptService {
 
     private final AttemptRepository attemptRepository;
     private final QuizService quizService;
+    private final UserClient userClient;
 
     /**
      * Corrige les réponses d'un étudiant : le score est la somme des points des questions
@@ -36,6 +40,7 @@ public class AttemptService {
      */
     public Attempt submit(Long quizId, SubmitAttemptRequest request) {
         Quiz quiz = quizService.findById(quizId);
+        checkStudentExists(request.userId());   // appel SYNCHRONE n°2 : UserService
         Map<Long, Question> questions = quiz.getQuestions().stream()
                 .collect(Collectors.toMap(Question::getId, Function.identity()));
 
@@ -70,7 +75,32 @@ public class AttemptService {
 
         attempt.setScore(score);
         attempt.setPassed(quiz.getPassingScore() == null || score >= quiz.getPassingScore());
-        return attemptRepository.save(attempt);
+        Attempt saved = attemptRepository.save(attempt);
+
+        return saved;
+    }
+
+    // Communication SYNCHRONE n°2 : on demande à UserService (OpenFeign) si l'étudiant existe
+    // avant d'enregistrer sa tentative.
+    private void checkStudentExists(String userId) {
+        try {
+            UUID.fromString(userId);   // les id de UserService sont des UUID
+        } catch (IllegalArgumentException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Identifiant d'étudiant invalide : " + userId);
+        }
+        try {
+            userClient.getUserById(userId);
+        } catch (FeignException.NotFound e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Étudiant introuvable dans UserService : " + userId);
+        } catch (FeignException e) {
+            // UserService a répondu avec une autre erreur (500, ...)
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "UserService a renvoyé une erreur, réessayez plus tard", e);
+        } catch (RuntimeException e) {
+            // Cas de panne : UserService arrêté ou absent d'Eureka
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "UserService indisponible : impossible de vérifier l'étudiant " + userId, e);
+        }
     }
 
     private boolean isCorrect(Question question, Long selectedOptionId) {
@@ -92,7 +122,7 @@ public class AttemptService {
     }
 
     @Transactional(readOnly = true)
-    public List<Attempt> find(Long userId, Long quizId) {
+    public List<Attempt> find(String userId, Long quizId) {
         if (userId != null && quizId != null) {
             return attemptRepository.findByUserIdAndQuizId(userId, quizId);
         }
