@@ -1,11 +1,11 @@
 {
   "info": {
     "name": "Evolio - quiz-service",
-    "description": "Scénario de test du quiz-service. À exécuter dans l'ordre (Run collection) : chaque requête enregistre les ids dont les suivantes ont besoin. Changer la variable baseUrl si le service n'est pas sur le port 8085.",
+    "description": "Scénario de test du quiz-service. À exécuter dans l'ordre (Run collection) : chaque requête enregistre les ids dont les suivantes ont besoin. Changer la variable baseUrl si le service n'est pas sur le port 8089.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
-    { "key": "baseUrl", "value": "http://localhost:8085" },
+    { "key": "baseUrl", "value": "http://localhost:8089" },
     { "key": "userId", "value": "" },
     { "key": "quizId", "value": "" },
     { "key": "q1Id", "value": "" },

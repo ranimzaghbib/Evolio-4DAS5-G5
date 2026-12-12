@@ -1,7 +1,7 @@
 /* ==========================================================
    Accès à quiz-service — utilisé par les pages Quiz.
    Les appels passent par l'API Gateway (port 8090), qui les transmet
-   à quiz-service (port 8085) grâce à Eureka.
+   à quiz-service (port 8089) grâce à Eureka.
    Les cours viennent de shared/courses-api.js (course-service).
    ========================================================== */
 (function () {
@@ -12,7 +12,7 @@
     try {
       res = await fetch(API_URL + path, { headers: { 'Content-Type': 'application/json' }, ...options });
     } catch (e) {
-      throw new Error("Le service des quiz ne répond pas. Lancez la Gateway (port 8090) et quiz-service (port 8085).");
+      throw new Error("Le service des quiz ne répond pas. Lancez la Gateway (port 8090) et quiz-service (port 8089).");
     }
     if (!res.ok) {
       let message = 'Erreur ' + res.status;
