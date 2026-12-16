@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mes inscriptions — Evolio</title>
+
+  <!-- Polices Google Fonts (identiques à toutes les pages Evolio) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Icônes Font Awesome 6.5 -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+  <!-- Socle commun Evolio (variables, reset, .btn, .container…) -->
+  <link rel="stylesheet" href="../shared/base.css">
+  <!-- Composants partagés -->
+  <link rel="stylesheet" href="../navbar/navbar.css">
+  <link rel="stylesheet" href="../footer/footer.css">
+  <!-- Styles propres à cette page -->
+  <link rel="stylesheet" href="enrollment.css">
+
+  <!-- Scripts partagés — dans l'ordre de dépendance -->
+  <script src="../shared/reveal.js"></script>
+  <script src="../shared/demo-courses.js"></script>
+  <script src="../shared/courses-api.js"></script>
+  <script src="../navbar/navbar.js"></script>
+  <script src="../footer/footer.js"></script>
+  <!-- API enrollment (doit être chargé avant enrollment.js) -->
+  <script src="enrollment-api.js"></script>
+</head>
+<body>
+
+<div class="container">
+
+  <evolio-navbar></evolio-navbar>
+
+  <!--
+    Contenu rempli dynamiquement par enrollment.js.
+    Routage par paramètre URL :
+      (aucun)        → Vue A : liste des inscriptions
+      ?courseId=UUID → Vue B : formulaire d'inscription
+      ?id=UUID       → Vue C : détail d'une inscription
+  -->
+  <main id="app" aria-live="polite"></main>
+
+  <evolio-footer></evolio-footer>
+
+</div>
+
+<!-- Script principal — chargé en dernier pour que le DOM et les API soient prêts -->
+<script src="enrollment.js"></script>
+
+</body>
+</html>
