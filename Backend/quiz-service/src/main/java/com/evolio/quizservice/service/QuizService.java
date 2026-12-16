@@ -5,6 +5,10 @@ import com.evolio.quizservice.client.CourseDTO;
 import com.evolio.quizservice.entity.Option;
 import com.evolio.quizservice.entity.Question;
 import com.evolio.quizservice.entity.Quiz;
+import com.evolio.quizservice.messaging.QuizCreatedEvent;
+import com.evolio.quizservice.messaging.QuizDeletedEvent;
+import com.evolio.quizservice.messaging.QuizEventPublisher;
+import com.evolio.quizservice.messaging.RabbitConfig;
 import com.evolio.quizservice.repository.AttemptRepository;
 import com.evolio.quizservice.repository.QuizRepository;
 import feign.FeignException;
@@ -14,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
 
@@ -25,6 +30,7 @@ public class QuizService {
     private final QuizRepository quizRepository;
     private final AttemptRepository attemptRepository;
     private final CourseClient courseClient;
+    private final QuizEventPublisher eventPublisher;
 
     @Transactional(readOnly = true)
     public List<Quiz> findAll(String courseId) {
@@ -44,7 +50,12 @@ public class QuizService {
             quiz.setQuestions(new java.util.ArrayList<>());
         }
         linkChildren(quiz, quiz.getQuestions());
-        return quizRepository.save(quiz);
+        Quiz saved = quizRepository.save(quiz);
+
+        // Communication ASYNCHRONE (quiz -> course) : on annonce le nouveau quiz dans RabbitMQ
+        eventPublisher.publishAfterCommit(RabbitConfig.QUIZ_CREATED_KEY, new QuizCreatedEvent(saved.getId(), saved.getTitle(),
+                saved.getCourseId(), saved.getCourseTitle(), saved.getQuestions().size(), LocalDateTime.now()));
+        return saved;
     }
 
     public Quiz update(Long id, Quiz data) {
@@ -74,6 +85,8 @@ public class QuizService {
         Quiz quiz = findById(id);
         ensureNoAttempts(id, "supprimer le quiz");
         quizRepository.delete(quiz);
+        // Communication ASYNCHRONE (quiz -> course) : on annonce la suppression
+        eventPublisher.publishAfterCommit(RabbitConfig.QUIZ_DELETED_KEY, new QuizDeletedEvent(quiz.getId(), quiz.getCourseId()));
     }
 
     private void copyCourse(Quiz quiz, CourseDTO course) {
