@@ -41,10 +41,15 @@
             </div>
 
             <a class="evn-link ${onQuiz ? 'is-active' : ''}" href="${url('quiz-service/index.html')}"><i class="fa-solid fa-clipboard-question"></i> Quiz</a>
+            <a class="evn-link" href="${url('marketplace-service/index.html')}"><i class="fa-solid fa-store"></i> Marketplace</a>
             <a class="evn-link" href="${url('homepage/index.html#about')}">À propos</a>
           </div>
 
           <div class="evn-actions">
+            <a href="${url('marketplace-service/admin.html')}" class="btn btn-light evn-login" title="Espace Admin/Professeur">
+              <i class="fa-solid fa-lock"></i>
+              Admin
+            </a>
             <a href="#" class="btn btn-light evn-login">Connexion</a>
             <a href="${url('homepage/index.html#start')}" class="btn btn-primary">Commencer <i class="fa-solid fa-arrow-right"></i></a>
             <button class="evn-burger" type="button" aria-label="Ouvrir le menu" aria-controls="evn-links" aria-expanded="false"><i class="fa-solid fa-bars"></i></button>
