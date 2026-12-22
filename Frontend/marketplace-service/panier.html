@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mon Panier — Evolio</title>
+  
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  
+  <!-- Styles -->
+  <link rel="stylesheet" href="../shared/base.css">
+  <link rel="stylesheet" href="../navbar/navbar.css">
+  <link rel="stylesheet" href="../footer/footer.css">
+  <link rel="stylesheet" href="marketplace.css">
+  <link rel="stylesheet" href="panier.css">
+</head>
+<body>
+  
+  <!-- Navbar -->
+  <evolio-navbar></evolio-navbar>
+  
+  <!-- Cart Section -->
+  <section class="cart-section">
+    <div class="container">
+      <div class="cart-header">
+        <h1>
+          <i class="fa-solid fa-shopping-cart"></i>
+          Mon Panier
+        </h1>
+        <a href="index.html" class="back-link">
+          <i class="fa-solid fa-arrow-left"></i>
+          Continuer mes achats
+        </a>
+      </div>
+      
+      <div class="cart-layout">
+        <!-- Liste des items -->
+        <div class="cart-items-wrapper">
+          <div id="cartItems" class="cart-items">
+            <!-- Rempli dynamiquement -->
+          </div>
+          
+          <div id="cartEmpty" class="cart-empty" style="display: none;">
+            <i class="fa-solid fa-cart-shopping"></i>
+            <h3>Votre panier est vide</h3>
+            <p>Explorez notre marketplace et ajoutez des produits.</p>
+            <a href="index.html" class="btn btn-primary">
+              <i class="fa-solid fa-store"></i>
+              Voir les produits
+            </a>
+          </div>
+        </div>
+        
+        <!-- Résumé -->
+        <div id="cartSummary" class="cart-summary" style="display: none;">
+          <h3>Résumé de la commande</h3>
+          
+          <div class="summary-line">
+            <span>Sous-total</span>
+            <span id="subtotal" class="summary-price">0.00€</span>
+          </div>
+          
+          <div class="summary-line">
+            <span>Frais de livraison</span>
+            <span id="shipping" class="summary-price">0.00€</span>
+          </div>
+          
+          <div class="summary-divider"></div>
+          
+          <div class="summary-line total">
+            <span>Total</span>
+            <span id="total" class="summary-price">0.00€</span>
+          </div>
+          
+          <button id="checkoutBtn" class="btn-checkout">
+            <i class="fa-solid fa-credit-card"></i>
+            Passer la commande
+          </button>
+          
+          <p class="checkout-note">
+            <i class="fa-solid fa-shield-halved"></i>
+            Paiement sécurisé
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+  
+  <!-- Footer -->
+  <evolio-footer></evolio-footer>
+  
+  <!-- Scripts -->
+  <script src="../shared/reveal.js"></script>
+  <script src="../navbar/navbar.js"></script>
+  <script src="../footer/footer.js"></script>
+  <script src="panier.js"></script>
+</body>
+</html>

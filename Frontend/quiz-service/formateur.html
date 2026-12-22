@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gérer les quiz — Evolio</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+  <link rel="stylesheet" href="../shared/base.css">
+  <link rel="stylesheet" href="../navbar/navbar.css">
+  <link rel="stylesheet" href="../footer/footer.css">
+  <link rel="stylesheet" href="quiz.css">
+
+  <script src="../shared/reveal.js"></script>
+  <script src="../shared/demo-courses.js"></script>
+  <script src="../shared/courses-api.js"></script>
+  <script src="../navbar/navbar.js"></script>
+  <script src="../footer/footer.js"></script>
+  <script src="quiz-api.js"></script>
+</head>
+<body>
+
+<div class="container">
+  <evolio-navbar></evolio-navbar>
+
+  <main class="qz-main">
+    <div class="qz-head">
+      <div>
+        <div class="eyebrow"><i class="fa-solid fa-chalkboard-user"></i> Espace formateur</div>
+        <h1>Gérer les <span>quiz.</span></h1>
+        <p>Créez un quiz pour chacun de vos cours, ajoutez ses questions et indiquez la bonne réponse.</p>
+      </div>
+      <button id="btn-new" class="btn btn-primary" type="button"><i class="fa-solid fa-plus"></i> Nouveau quiz</button>
+    </div>
+
+    <div id="banner"></div>
+
+    <label class="qz-field" style="max-width:360px;margin-bottom:22px">Cours
+      <select id="filter-course" class="qz-select"><option value="">Tous les cours</option></select>
+    </label>
+
+    <div class="qz-table-wrap">
+      <table class="qz-table">
+        <thead>
+          <tr><th>Quiz</th><th>Cours</th><th>Questions</th><th>Durée</th><th>Réussite</th><th></th></tr>
+        </thead>
+        <tbody id="quiz-rows"></tbody>
+      </table>
+      <div id="quiz-empty" class="qz-empty" hidden>
+        <i class="fa-solid fa-clipboard-question"></i>
+        <h3>Aucun quiz</h3>
+        <p>Cliquez sur « Nouveau quiz » pour en créer un.</p>
+      </div>
+    </div>
+
+    <!-- Formulaire de création / modification -->
+    <form id="quiz-form" class="qz-panel" style="margin-top:36px" hidden novalidate>
+      <div class="qz-play-head">
+        <h2 id="form-title">Nouveau quiz</h2>
+        <button id="btn-close" class="qz-icon-btn" type="button" aria-label="Fermer"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <div class="qz-form-grid">
+        <label class="qz-field qz-wide">Cours *
+          <select id="f-course" class="qz-select" required></select>
+        </label>
+        <label class="qz-field qz-wide">Titre du quiz *
+          <input id="f-title" class="qz-input" maxlength="200" placeholder="Ex. Les bases de Java" required>
+        </label>
+        <label class="qz-field">Durée (minutes)
+          <input id="f-duration" class="qz-input" type="number" min="1" value="10">
+        </label>
+        <label class="qz-field">Points pour réussir
+          <input id="f-passing" class="qz-input" type="number" min="0" value="5">
+        </label>
+        <label class="qz-field">Total des points
+          <input id="f-total" class="qz-input" disabled>
+        </label>
+      </div>
+
+      <div class="qz-q-head">
+        <h3>Questions</h3>
+        <button id="btn-add-question" class="btn btn-light" type="button"><i class="fa-solid fa-plus"></i> Ajouter une question</button>
+      </div>
+      <p id="questions-locked" class="qz-banner info" style="margin-top:16px" hidden>
+        <i class="fa-solid fa-lock"></i>
+        Des étudiants ont déjà passé ce quiz : ses questions sont verrouillées, seules les informations générales sont modifiables.
+      </p>
+      <div id="questions"></div>
+
+      <div class="qz-actions">
+        <button id="btn-cancel" class="btn btn-light" type="button">Annuler</button>
+        <button class="btn btn-primary" type="submit"><i class="fa-solid fa-floppy-disk"></i> Enregistrer le quiz</button>
+      </div>
+    </form>
+  </main>
+
+  <evolio-footer></evolio-footer>
+</div>
+
+<div id="toast" class="qz-toast" hidden></div>
+<script src="formateur.js"></script>
+</body>
+</html>

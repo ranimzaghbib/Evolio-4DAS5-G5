@@ -1,0 +1,45 @@
+# Evolio frontend
+
+Plain HTML, CSS and JavaScript. No installation needed: open `homepage/index.html` in a browser.
+
+| Folder | Content |
+| --- | --- |
+| `homepage/` | Home page (`index.html` + `home.css`) |
+| `course-service/` | "Mes cours" page: course list, and course detail with `?id=` (`index.html`, `courses.css`, `courses.js`) |
+| `navbar/` | Reusable navigation bar, with the "Mes cours" dropdown (`navbar.css`, `navbar.js`) |
+| `footer/` | Reusable footer (`footer.css`, `footer.js`) |
+| `shared/` | Common colors/buttons/logo (`base.css`), scroll animation (`reveal.js`), course API (`courses-api.js`), demo courses (`demo-courses.js`) |
+
+## Courses
+
+`shared/courses-api.js` reads the published courses from `course-service`
+(`GET http://localhost:8082/api/courses`). If the service is not running, the
+pages fall back to example courses from `shared/demo-courses.js` and show a
+"Mode démo" notice. To go through the Gateway, change `API_URL` in that file.
+
+## Use the navbar and footer in a new page
+
+Create a folder next to the others, then add to its HTML page:
+
+```html
+<head>
+  <link rel="stylesheet" href="../shared/base.css">
+  <link rel="stylesheet" href="../navbar/navbar.css">
+  <link rel="stylesheet" href="../footer/footer.css">
+  <script src="../shared/reveal.js"></script>
+  <script src="../shared/demo-courses.js"></script>
+  <script src="../shared/courses-api.js"></script>
+  <script src="../navbar/navbar.js"></script>
+  <script src="../footer/footer.js"></script>
+</head>
+<body>
+  <div class="container">
+    <evolio-navbar></evolio-navbar>
+    <main><!-- your content --></main>
+    <evolio-footer></evolio-footer>
+  </div>
+</body>
+```
+
+Copy the font and icon links from `homepage/index.html` too.
+To change the navbar or footer on every page, edit only its `.js` or `.css` file.

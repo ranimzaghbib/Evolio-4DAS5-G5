@@ -1,0 +1,344 @@
+{
+  "info": {
+    "name": "Evolio - quiz-service",
+    "description": "Scénario de test du quiz-service. À exécuter dans l'ordre (Run collection) : chaque requête enregistre les ids dont les suivantes ont besoin. Changer la variable baseUrl si le service n'est pas sur le port 8085.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8085" },
+    { "key": "userId", "value": "" },
+    { "key": "quizId", "value": "" },
+    { "key": "q1Id", "value": "" },
+    { "key": "q1Good", "value": "" },
+    { "key": "q1Bad", "value": "" },
+    { "key": "q2Id", "value": "" },
+    { "key": "q2Good", "value": "" },
+    { "key": "q2Bad", "value": "" },
+    { "key": "attemptId", "value": "" },
+    { "key": "freeQuizId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Santé",
+      "item": [
+        {
+          "name": "Health check",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('200 et status UP', () => {",
+            "    pm.response.to.have.status(200);",
+            "    pm.expect(pm.response.json().status).to.eql('UP');",
+            "});"
+          ] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/health" }
+        }
+      ]
+    },
+    {
+      "name": "2. Quiz",
+      "item": [
+        {
+          "name": "Créer un quiz (2 questions, 5 pts chacune, seuil 5)",
+          "event": [
+            { "listen": "prerequest", "script": { "type": "text/javascript", "exec": [
+              "// userId unique à chaque exécution pour que les filtres donnent des résultats prévisibles",
+              "pm.collectionVariables.set('userId', Math.floor(Date.now() % 1000000) * 10);"
+            ] } },
+            { "listen": "test", "script": { "type": "text/javascript", "exec": [
+              "const quiz = pm.response.json();",
+              "pm.test('201 Created', () => pm.response.to.have.status(201));",
+              "pm.test('2 questions avec 2 options chacune', () => {",
+              "    pm.expect(quiz.questions).to.have.lengthOf(2);",
+              "    quiz.questions.forEach(q => pm.expect(q.options).to.have.lengthOf(2));",
+              "});",
+              "const [q1, q2] = quiz.questions;",
+              "pm.collectionVariables.set('quizId', quiz.id);",
+              "pm.collectionVariables.set('q1Id', q1.id);",
+              "pm.collectionVariables.set('q1Good', q1.options.find(o => o.correct).id);",
+              "pm.collectionVariables.set('q1Bad', q1.options.find(o => !o.correct).id);",
+              "pm.collectionVariables.set('q2Id', q2.id);",
+              "pm.collectionVariables.set('q2Good', q2.options.find(o => o.correct).id);",
+              "pm.collectionVariables.set('q2Bad', q2.options.find(o => !o.correct).id);"
+            ] } }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/quizzes",
+            "body": { "mode": "raw", "raw": "{\n  \"title\": \"Java bases\",\n  \"courseId\": \"COURSE_ID\",\n  \"duration\": 10,\n  \"passingScore\": 5,\n  \"questions\": [\n    {\n      \"text\": \"2 + 2 ?\",\n      \"points\": 5,\n      \"options\": [\n        { \"text\": \"4\", \"correct\": true },\n        { \"text\": \"5\", \"correct\": false }\n      ]\n    },\n    {\n      \"text\": \"Mot-clé pour hériter d'une classe ?\",\n      \"points\": 5,\n      \"options\": [\n        { \"text\": \"implements\", \"correct\": false },\n        { \"text\": \"extends\", \"correct\": true }\n      ]\n    }\n  ]\n}" }
+          }
+        },
+        {
+          "name": "Récupérer le quiz",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('200 et bon quiz', () => {",
+            "    pm.response.to.have.status(200);",
+            "    pm.expect(pm.response.json().id).to.eql(Number(pm.collectionVariables.get('quizId')));",
+            "});"
+          ] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/quizzes/{{quizId}}" }
+        },
+        {
+          "name": "Lister les quiz du cours 1",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('contient le quiz créé', () => {",
+            "    const ids = pm.response.json().map(q => q.id);",
+            "    pm.expect(ids).to.include(Number(pm.collectionVariables.get('quizId')));",
+            "});"
+          ] } }],
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/quizzes?courseId=COURSE_ID", "host": ["{{baseUrl}}"], "path": ["api", "quizzes"], "query": [{ "key": "courseId", "value": "COURSE_ID" }] } }
+        }
+      ]
+    },
+    {
+      "name": "3. Tentatives",
+      "item": [
+        {
+          "name": "Tentative : 1 bonne, 1 fausse → score 5, réussi",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "const a = pm.response.json();",
+            "pm.test('201 Created', () => pm.response.to.have.status(201));",
+            "pm.test('score 5 et réussi', () => {",
+            "    pm.expect(a.score).to.eql(5);",
+            "    pm.expect(a.passed).to.eql(true);",
+            "});",
+            "pm.test('les bonnes réponses ne sont pas exposées', () => {",
+            "    pm.expect(a.quiz).to.not.have.property('questions');",
+            "    a.answers.forEach(ans => pm.expect(ans.question).to.not.have.property('options'));",
+            "});",
+            "pm.collectionVariables.set('attemptId', a.id);"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/quizzes/{{quizId}}/attempts",
+            "body": { "mode": "raw", "raw": "{\n  \"userId\": {{userId}},\n  \"answers\": [\n    { \"questionId\": {{q1Id}}, \"selectedOptionId\": {{q1Good}} },\n    { \"questionId\": {{q2Id}}, \"selectedOptionId\": {{q2Bad}} }\n  ]\n}" }
+          }
+        },
+        {
+          "name": "Tentative : 2 bonnes → score 10, réussi",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "const a = pm.response.json();",
+            "pm.test('score 10 et réussi', () => {",
+            "    pm.response.to.have.status(201);",
+            "    pm.expect(a.score).to.eql(10);",
+            "    pm.expect(a.passed).to.eql(true);",
+            "});"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/quizzes/{{quizId}}/attempts",
+            "body": { "mode": "raw", "raw": "{\n  \"userId\": {{userId}}1,\n  \"answers\": [\n    { \"questionId\": {{q1Id}}, \"selectedOptionId\": {{q1Good}} },\n    { \"questionId\": {{q2Id}}, \"selectedOptionId\": {{q2Good}} }\n  ]\n}" }
+          }
+        },
+        {
+          "name": "Tentative : 0 bonne → score 0, échoué",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "const a = pm.response.json();",
+            "pm.test('score 0 et échoué', () => {",
+            "    pm.response.to.have.status(201);",
+            "    pm.expect(a.score).to.eql(0);",
+            "    pm.expect(a.passed).to.eql(false);",
+            "});"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/quizzes/{{quizId}}/attempts",
+            "body": { "mode": "raw", "raw": "{\n  \"userId\": {{userId}}2,\n  \"answers\": [\n    { \"questionId\": {{q1Id}}, \"selectedOptionId\": {{q1Bad}} }\n  ]\n}" }
+          }
+        },
+        {
+          "name": "Tentatives de l'étudiant",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('1 tentative pour cet étudiant', () => {",
+            "    pm.response.to.have.status(200);",
+            "    pm.expect(pm.response.json()).to.have.lengthOf(1);",
+            "});"
+          ] } }],
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/attempts?userId={{userId}}", "host": ["{{baseUrl}}"], "path": ["api", "attempts"], "query": [{ "key": "userId", "value": "{{userId}}" }] } }
+        },
+        {
+          "name": "Tentatives du quiz",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('3 tentatives pour ce quiz', () => {",
+            "    pm.response.to.have.status(200);",
+            "    pm.expect(pm.response.json()).to.have.lengthOf(3);",
+            "});"
+          ] } }],
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/attempts?quizId={{quizId}}", "host": ["{{baseUrl}}"], "path": ["api", "attempts"], "query": [{ "key": "quizId", "value": "{{quizId}}" }] } }
+        },
+        {
+          "name": "Récupérer une tentative",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('200 et score 5', () => {",
+            "    pm.response.to.have.status(200);",
+            "    pm.expect(pm.response.json().score).to.eql(5);",
+            "});"
+          ] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/attempts/{{attemptId}}" }
+        }
+      ]
+    },
+    {
+      "name": "4. Cas d'erreur",
+      "item": [
+        {
+          "name": "Option inexistante → 400",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('400 Bad Request', () => pm.response.to.have.status(400));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/quizzes/{{quizId}}/attempts",
+            "body": { "mode": "raw", "raw": "{\n  \"userId\": 1,\n  \"answers\": [ { \"questionId\": {{q1Id}}, \"selectedOptionId\": 999999 } ]\n}" }
+          }
+        },
+        {
+          "name": "Question d'un autre quiz → 400",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('400 Bad Request', () => pm.response.to.have.status(400));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/quizzes/{{quizId}}/attempts",
+            "body": { "mode": "raw", "raw": "{\n  \"userId\": 1,\n  \"answers\": [ { \"questionId\": 999999, \"selectedOptionId\": 1 } ]\n}" }
+          }
+        },
+        {
+          "name": "Deux réponses à la même question → 400",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('400 Bad Request', () => pm.response.to.have.status(400));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/quizzes/{{quizId}}/attempts",
+            "body": { "mode": "raw", "raw": "{\n  \"userId\": 1,\n  \"answers\": [\n    { \"questionId\": {{q1Id}}, \"selectedOptionId\": {{q1Good}} },\n    { \"questionId\": {{q1Id}}, \"selectedOptionId\": {{q1Bad}} }\n  ]\n}" }
+          }
+        },
+        {
+          "name": "userId manquant → 400",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('400 Bad Request', () => pm.response.to.have.status(400));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/quizzes/{{quizId}}/attempts",
+            "body": { "mode": "raw", "raw": "{\n  \"answers\": []\n}" }
+          }
+        },
+        {
+          "name": "Quiz inexistant → 404",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('404 Not Found', () => pm.response.to.have.status(404));"] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/quizzes/999999" }
+        },
+        {
+          "name": "Tentative inexistante → 404",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('404 Not Found', () => pm.response.to.have.status(404));"] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/attempts/999999" }
+        }
+      ]
+    },
+    {
+      "name": "5. Quiz avec tentatives (historique protégé)",
+      "item": [
+        {
+          "name": "Modifier les infos seules → 200",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "const q = pm.response.json();",
+            "pm.test('200 et infos modifiées', () => {",
+            "    pm.response.to.have.status(200);",
+            "    pm.expect(q.title).to.eql('Java bases v2');",
+            "    pm.expect(q.duration).to.eql(15);",
+            "});",
+            "pm.test('questions conservées', () => pm.expect(q.questions).to.have.lengthOf(2));"
+          ] } }],
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/quizzes/{{quizId}}",
+            "body": { "mode": "raw", "raw": "{\n  \"title\": \"Java bases v2\",\n  \"courseId\": \"COURSE_ID\",\n  \"duration\": 15,\n  \"passingScore\": 5\n}" }
+          }
+        },
+        {
+          "name": "Remplacer les questions → 409",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('409 Conflict', () => pm.response.to.have.status(409));"] } }],
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/quizzes/{{quizId}}",
+            "body": { "mode": "raw", "raw": "{\n  \"title\": \"Java bases v3\",\n  \"questions\": [\n    { \"text\": \"Nouvelle question\", \"points\": 1, \"options\": [ { \"text\": \"A\", \"correct\": true } ] }\n  ]\n}" }
+          }
+        },
+        {
+          "name": "Supprimer le quiz → 409",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('409 Conflict', () => pm.response.to.have.status(409));"] } }],
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/quizzes/{{quizId}}" }
+        },
+        {
+          "name": "Les tentatives sont intactes",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('toujours 3 tentatives', () => pm.expect(pm.response.json()).to.have.lengthOf(3));"
+          ] } }],
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/attempts?quizId={{quizId}}", "host": ["{{baseUrl}}"], "path": ["api", "attempts"], "query": [{ "key": "quizId", "value": "{{quizId}}" }] } }
+        }
+      ]
+    },
+    {
+      "name": "6. Quiz sans tentatives",
+      "item": [
+        {
+          "name": "Créer un quiz libre",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('201 Created', () => pm.response.to.have.status(201));",
+            "pm.collectionVariables.set('freeQuizId', pm.response.json().id);"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/quizzes",
+            "body": { "mode": "raw", "raw": "{\n  \"title\": \"Quiz libre\",\n  \"questions\": [\n    { \"text\": \"Capitale de la France ?\", \"points\": 1, \"options\": [ { \"text\": \"Paris\", \"correct\": true } ] }\n  ]\n}" }
+          }
+        },
+        {
+          "name": "Ajouter une question",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('201 et 2 questions', () => {",
+            "    pm.response.to.have.status(201);",
+            "    pm.expect(pm.response.json().questions).to.have.lengthOf(2);",
+            "});"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/quizzes/{{freeQuizId}}/questions",
+            "body": { "mode": "raw", "raw": "{\n  \"text\": \"3 x 3 ?\",\n  \"points\": 2,\n  \"options\": [\n    { \"text\": \"9\", \"correct\": true },\n    { \"text\": \"6\", \"correct\": false }\n  ]\n}" }
+          }
+        },
+        {
+          "name": "Remplacer les questions → 200",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "const q = pm.response.json();",
+            "pm.test('200 et 1 seule question avec 2 options', () => {",
+            "    pm.response.to.have.status(200);",
+            "    pm.expect(q.questions).to.have.lengthOf(1);",
+            "    pm.expect(q.questions[0].options).to.have.lengthOf(2);",
+            "});"
+          ] } }],
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/quizzes/{{freeQuizId}}",
+            "body": { "mode": "raw", "raw": "{\n  \"title\": \"Quiz libre v2\",\n  \"questions\": [\n    { \"text\": \"Question unique\", \"points\": 3, \"options\": [ { \"text\": \"A\", \"correct\": true }, { \"text\": \"B\", \"correct\": false } ] }\n  ]\n}" }
+          }
+        },
+        {
+          "name": "Supprimer le quiz → 204",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('204 No Content', () => pm.response.to.have.status(204));"] } }],
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/quizzes/{{freeQuizId}}" }
+        },
+        {
+          "name": "Quiz supprimé → 404",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('404 Not Found', () => pm.response.to.have.status(404));"] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/quizzes/{{freeQuizId}}" }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin — Marketplace Evolio</title>
+  
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  
+  <!-- Styles -->
+  <link rel="stylesheet" href="../shared/base.css">
+  <link rel="stylesheet" href="../navbar/navbar.css">
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+  
+  <!-- Navbar -->
+  <evolio-navbar></evolio-navbar>
+  
+  <!-- Main Admin Section -->
+  <section class="admin-section">
+    <div class="container">
+      <!-- Header avec onglets -->
+      <div class="admin-header">
+        <h1><i class="fa-solid fa-sliders"></i> Espace Admin / Professeur</h1>
+        <div class="admin-tabs">
+          <button class="tab-btn is-active" data-tab="create">
+            <i class="fa-solid fa-plus-circle"></i> Créer un produit
+          </button>
+          <button class="tab-btn" data-tab="list">
+            <i class="fa-solid fa-list"></i> Mes produits
+          </button>
+        </div>
+      </div>
+      
+      <!-- TAB 1: Créer un produit -->
+      <div class="tab-content is-active" id="tab-create">
+        <div class="form-wrapper">
+          <h2>Ajouter une nouvelle ressource</h2>
+          
+          <form id="createProductForm" class="product-form">
+            <!-- Ligne 1: Titre + Type -->
+            <div class="form-row">
+              <div class="form-group">
+                <label for="titre"><i class="fa-solid fa-heading"></i> Titre *</label>
+                <input 
+                  type="text" 
+                  id="titre" 
+                  name="titre" 
+                  placeholder="Ex: Mathématiques Terminale"
+                  required
+                />
+              </div>
+              
+              <div class="form-group">
+                <label for="type"><i class="fa-solid fa-layer-group"></i> Type *</label>
+                <select id="type" name="type" required>
+                  <option value="">-- Sélectionner --</option>
+                  <option value="LIVRE">📚 Livre</option>
+                  <option value="RESUME">📝 Résumé</option>
+                  <option value="CORRIGE">✅ Corrigé</option>
+                  <option value="SERIE">📊 Série d'exercices</option>
+                </select>
+              </div>
+            </div>
+            
+            <!-- Ligne 2: Matière + Niveau -->
+            <div class="form-row">
+              <div class="form-group">
+                <label for="matiere"><i class="fa-solid fa-bookmark"></i> Matière</label>
+                <input 
+                  type="text" 
+                  id="matiere" 
+                  name="matiere" 
+                  placeholder="Ex: Mathématiques, Français..."
+                />
+              </div>
+              
+              <div class="form-group">
+                <label for="niveau"><i class="fa-solid fa-graduation-cap"></i> Niveau</label>
+                <input 
+                  type="text" 
+                  id="niveau" 
+                  name="niveau" 
+                  placeholder="Ex: Terminale, 1ère, Bac..."
+                />
+              </div>
+            </div>
+            
+            <!-- Ligne 3: Prix + Fichier URL -->
+            <div class="form-row">
+              <div class="form-group">
+                <label for="prix"><i class="fa-solid fa-tag"></i> Prix (€) *</label>
+                <input 
+                  type="number" 
+                  id="prix" 
+                  name="prix" 
+                  placeholder="0.00"
+                  min="0"
+                  step="0.01"
+                  required
+                />
+              </div>
+              
+              <div class="form-group">
+                <label for="fichierUrl"><i class="fa-solid fa-link"></i> URL du fichier</label>
+                <input 
+                  type="url" 
+                  id="fichierUrl" 
+                  name="fichierUrl" 
+                  placeholder="https://..."
+                />
+              </div>
+            </div>
+            
+            <!-- Description -->
+            <div class="form-group full-width">
+              <label for="description"><i class="fa-solid fa-align-left"></i> Description</label>
+              <textarea 
+                id="description" 
+                name="description" 
+                rows="6"
+                placeholder="Décrivez votre ressource en détail (contenu, objectifs, niveau de difficulté, etc.)"
+              ></textarea>
+            </div>
+            
+            <!-- Note sur le statut -->
+            <div class="form-note">
+              <i class="fa-solid fa-info-circle"></i>
+              <div>
+                <strong>Statut initial :</strong> Votre produit sera créé en tant que <strong>BROUILLON</strong>. 
+                Vous pourrez ensuite le soumettre pour validation (EN_ATTENTE) depuis votre liste de produits.
+              </div>
+            </div>
+            
+            <!-- Boutons -->
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary">
+                <i class="fa-solid fa-check"></i> Créer la ressource
+              </button>
+              <button type="reset" class="btn btn-secondary">
+                <i class="fa-solid fa-rotate-left"></i> Réinitialiser
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+      
+      <!-- TAB 2: Liste des produits -->
+      <div class="tab-content" id="tab-list">
+        <div class="list-wrapper">
+          <h2>Mes ressources</h2>
+          
+          <!-- Filtres rapides pour l'admin -->
+          <div class="list-filters">
+            <button class="filter-btn is-active" data-status="">
+              <i class="fa-solid fa-inbox"></i> Tous
+            </button>
+            <button class="filter-btn" data-status="BROUILLON">
+              <i class="fa-solid fa-file"></i> Brouillons
+            </button>
+            <button class="filter-btn" data-status="EN_ATTENTE">
+              <i class="fa-solid fa-clock"></i> En attente
+            </button>
+            <button class="filter-btn" data-status="PUBLIE">
+              <i class="fa-solid fa-check-circle"></i> Publiés
+            </button>
+            <button class="filter-btn" data-status="REFUSE">
+              <i class="fa-solid fa-ban"></i> Refusés
+            </button>
+          </div>
+          
+          <!-- Table des produits -->
+          <div id="productsList" class="products-list">
+            <div class="empty-list">
+              <i class="fa-solid fa-inbox"></i>
+              <p>Aucun produit créé. <a href="#tab-create" onclick="switchTab('create')">Créer un produit</a></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+  
+  <!-- Modal édition/détail produit -->
+  <div id="productModal" class="modal" style="display: none;">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="modalTitle">Détails du produit</h3>
+        <button class="modal-close" onclick="closeModal()">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      
+      <div class="modal-body" id="modalBody">
+        <!-- Contenu généré dynamiquement -->
+      </div>
+    </div>
+  </div>
+  
+  <!-- Footer -->
+  <evolio-footer></evolio-footer>
+  
+  <!-- Scripts -->
+  <script src="../shared/courses-api.js"></script>
+  <script src="../navbar/navbar.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>

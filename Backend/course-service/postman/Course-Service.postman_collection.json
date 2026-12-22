@@ -1,0 +1,1071 @@
+{
+  "info": {
+    "name": "Evolio - Course Service",
+    "description": "CRUD du microservice Course (MongoDB, port 8082). Lancer la collection dans l'ordre avec le Runner.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "categoryId",
+      "value": ""
+    },
+    {
+      "key": "courseId",
+      "value": ""
+    },
+    {
+      "key": "draftCourseId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "0. Santé",
+      "item": [
+        {
+          "name": "Health check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8082/api/health",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "health"
+              ],
+              "protocol": "http",
+              "port": "8082"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "1. Catégories",
+      "item": [
+        {
+          "name": "Créer une catégorie",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:8082/api/categories",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "categories"
+              ],
+              "protocol": "http",
+              "port": "8082"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Développement Web {{$timestamp}}\",\n  \"description\": \"Cours de développement web\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 201\", () => pm.response.to.have.status(201));",
+                  "const c = pm.response.json();",
+                  "pm.test(\"id généré\", () => pm.expect(c.id).to.be.a(\"string\"));",
+                  "pm.collectionVariables.set(\"categoryId\", c.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lister les catégories",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8082/api/categories",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "categories"
+              ],
+              "protocol": "http",
+              "port": "8082"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Tableau\", () => pm.expect(pm.response.json()).to.be.an(\"array\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Détail d'une catégorie",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8082/api/categories/{{categoryId}}",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "categories",
+                "{{categoryId}}"
+              ],
+              "protocol": "http",
+              "port": "8082"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Modifier une catégorie",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:8082/api/categories/{{categoryId}}",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "categories",
+                "{{categoryId}}"
+              ],
+              "protocol": "http",
+              "port": "8082"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Web & Backend {{$timestamp}}\",\n  \"description\": \"Description modifiée\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Description modifiée\", () => pm.expect(pm.response.json().description).to.eql(\"Description modifiée\"));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Cours - CRUD",
+      "item": [
+        {
+          "name": "POST - Créer un cours",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:8082/api/courses",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "courses"
+              ],
+              "protocol": "http",
+              "port": "8082"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Spring Boot pour débutants\",\n  \"description\": \"Apprendre à créer des microservices avec Spring Boot\",\n  \"price\": 49.99,\n  \"level\": \"BEGINNER\",\n  \"language\": \"FR\",\n  \"instructorId\": 1,\n  \"categoryId\": \"{{categoryId}}\",\n  \"modules\": [\n    {\n      \"title\": \"Introduction\",\n      \"description\": \"Présentation de Spring Boot\",\n      \"position\": 1,\n      \"resources\": [\n        {\n          \"title\": \"Vidéo d'introduction\",\n          \"type\": \"VIDEO\",\n          \"url\": \"https://example.com/intro.mp4\",\n          \"position\": 1\n        },\n        {\n          \"title\": \"Support de cours\",\n          \"type\": \"PDF\",\n          \"url\": \"https://example.com/support.pdf\",\n          \"position\": 2\n        }\n      ]\n    },\n    {\n      \"title\": \"Spring Data MongoDB\",\n      \"position\": 2,\n      \"resources\": [\n        {\n          \"title\": \"Documentation\",\n          \"type\": \"LINK\",\n          \"url\": \"https://spring.io/projects/spring-data-mongodb\"\n        }\n      ]\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 201\", () => pm.response.to.have.status(201));",
+                  "const c = pm.response.json();",
+                  "pm.test(\"Statut DRAFT\", () => pm.expect(c.status).to.eql(\"DRAFT\"));",
+                  "pm.test(\"2 modules\", () => pm.expect(c.modules.length).to.eql(2));",
+                  "pm.test(\"createdAt rempli\", () => pm.expect(c.createdAt).to.exist);",
+                  "pm.collectionVariables.set(\"courseId\", c.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET - Lister les cours",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8082/api/courses",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "courses"
+              ],
+              "protocol": "http",
+              "port": "8082"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Contient le cours créé\", () => pm.expect(pm.response.json().map(c => c.id)).to.include(pm.collectionVariables.get(\"courseId\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET - Filtrer par statut",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8082/api/courses?status=DRAFT",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "courses"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "DRAFT"
+                }
+              ],
+              "protocol": "http",
+              "port": "8082"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Tous en DRAFT\", () => pm.response.json().forEach(c => pm.expect(c.status).to.eql(\"DRAFT\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET - Filtrer par catégorie",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8082/api/courses?categoryId={{categoryId}}",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "courses"
+              ],
+              "query": [
+                {
+                  "key": "categoryId",
+                  "value": "{{categoryId}}"
+                }
+              ],
+              "protocol": "http",
+              "port": "8082"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Au moins un cours\", () => pm.expect(pm.response.json().length).to.be.above(0));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET - Détail d'un cours",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8082/api/courses/{{courseId}}",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "courses",
+                "{{courseId}}"
+              ],
+              "protocol": "http",
+              "port": "8082"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Bon id\", () => pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get(\"courseId\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT - Modifier un cours",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:8082/api/courses/{{courseId}}",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "courses",
+                "{{courseId}}"
+              ],
+              "protocol": "http",
+              "port": "8082"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Spring Boot pour débutants (v2)\",\n  \"description\": \"Apprendre à créer des microservices avec Spring Boot\",\n  \"price\": 59.99,\n  \"level\": \"INTERMEDIATE\",\n  \"language\": \"FR\",\n  \"instructorId\": 1,\n  \"categoryId\": \"{{categoryId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "const c = pm.response.json();",
+                  "pm.test(\"Prix modifié\", () => pm.expect(c.price).to.eql(59.99));",
+                  "pm.test(\"Modules conservés\", () => pm.expect(c.modules.length).to.eql(2));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Cours - Statut",
+      "item": [
+        {
+          "name": "PATCH - Publier",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8082/api/courses/{{courseId}}/publish",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "courses",
+                "{{courseId}}",
+                "publish"
+              ],
+              "protocol": "http",
+              "port": "8082"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"PUBLISHED\", () => pm.expect(pm.response.json().status).to.eql(\"PUBLISHED\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH - Archiver",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8082/api/courses/{{courseId}}/archive",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "courses",
+                "{{courseId}}",
+                "archive"
+              ],
+              "protocol": "http",
+              "port": "8082"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"ARCHIVED\", () => pm.expect(pm.response.json().status).to.eql(\"ARCHIVED\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT - Modifier un cours archivé (400)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:8082/api/courses/{{courseId}}",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "courses",
+                "{{courseId}}"
+              ],
+              "protocol": "http",
+              "port": "8082"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Spring Boot pour débutants (v2)\",\n  \"description\": \"Apprendre à créer des microservices avec Spring Boot\",\n  \"price\": 59.99,\n  \"level\": \"INTERMEDIATE\",\n  \"language\": \"FR\",\n  \"instructorId\": 1,\n  \"categoryId\": \"{{categoryId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. Cas d'erreur",
+      "item": [
+        {
+          "name": "POST - Titre et prix manquants (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:8082/api/courses",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "courses"
+              ],
+              "protocol": "http",
+              "port": "8082"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"sans titre\",\n  \"instructorId\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Erreurs de champs\", () => { const e = pm.response.json().errors; pm.expect(e).to.have.property(\"title\"); pm.expect(e).to.have.property(\"price\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST - Prix négatif (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:8082/api/courses",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "courses"
+              ],
+              "protocol": "http",
+              "port": "8082"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Cours sans module\",\n  \"price\": -5,\n  \"instructorId\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST - Catégorie inexistante (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:8082/api/courses",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "courses"
+              ],
+              "protocol": "http",
+              "port": "8082"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Cours sans module\",\n  \"price\": 49.99,\n  \"instructorId\": 1,\n  \"categoryId\": \"000000000000000000000000\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST - JSON mal formé (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:8082/api/courses",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "courses"
+              ],
+              "protocol": "http",
+              "port": "8082"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"title\": \"oubli d'accolade\"",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET - Cours introuvable (404)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8082/api/courses/000000000000000000000000",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "courses",
+                "000000000000000000000000"
+              ],
+              "protocol": "http",
+              "port": "8082"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT - Cours introuvable (404)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:8082/api/courses/000000000000000000000000",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "courses",
+                "000000000000000000000000"
+              ],
+              "protocol": "http",
+              "port": "8082"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Cours sans module\",\n  \"price\": 49.99,\n  \"instructorId\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET - Statut invalide (400)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8082/api/courses?status=UNKNOWN",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "courses"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "UNKNOWN"
+                }
+              ],
+              "protocol": "http",
+              "port": "8082"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH - Publier sans module (400)",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8082/api/courses/{{draftCourseId}}/publish",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "courses",
+                "{{draftCourseId}}",
+                "publish"
+              ],
+              "protocol": "http",
+              "port": "8082"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.sendRequest({ url: \"http://localhost:8082\" + \"/api/courses\", method: \"POST\",",
+                  "  header: { \"Content-Type\": \"application/json\" },",
+                  "  body: { mode: \"raw\", raw: JSON.stringify({ title: \"Cours sans module\", price: 0, instructorId: 1 }) } },",
+                  "  (err, res) => pm.collectionVariables.set(\"draftCourseId\", res.json().id));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "5. Suppression",
+      "item": [
+        {
+          "name": "DELETE - Catégorie utilisée (400)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8082/api/categories/{{categoryId}}",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "categories",
+                "{{categoryId}}"
+              ],
+              "protocol": "http",
+              "port": "8082"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE - Supprimer le cours",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8082/api/courses/{{courseId}}",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "courses",
+                "{{courseId}}"
+              ],
+              "protocol": "http",
+              "port": "8082"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE - Supprimer le cours sans module",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8082/api/courses/{{draftCourseId}}",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "courses",
+                "{{draftCourseId}}"
+              ],
+              "protocol": "http",
+              "port": "8082"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET - Cours supprimé (404)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8082/api/courses/{{courseId}}",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "courses",
+                "{{courseId}}"
+              ],
+              "protocol": "http",
+              "port": "8082"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE - Supprimer la catégorie",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8082/api/categories/{{categoryId}}",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "categories",
+                "{{categoryId}}"
+              ],
+              "protocol": "http",
+              "port": "8082"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

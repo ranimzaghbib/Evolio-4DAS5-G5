@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mes cours — Evolio</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+  <link rel="stylesheet" href="../shared/base.css">
+  <link rel="stylesheet" href="../navbar/navbar.css">
+  <link rel="stylesheet" href="../footer/footer.css">
+  <link rel="stylesheet" href="courses.css">
+
+  <script src="../shared/reveal.js"></script>
+  <script src="../shared/demo-courses.js"></script>
+  <script src="../shared/courses-api.js"></script>
+  <script src="../navbar/navbar.js"></script>
+  <script src="../footer/footer.js"></script>
+</head>
+<body>
+
+<div class="container">
+  <evolio-navbar></evolio-navbar>
+
+  <!-- Rempli par courses.js : liste (sans ?id) ou détail (?id=...) -->
+  <main id="app" aria-live="polite"></main>
+
+  <evolio-footer></evolio-footer>
+</div>
+
+<script src="courses.js"></script>
+</body>
+</html>

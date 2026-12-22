@@ -1,0 +1,140 @@
+/* ==========================================================
+   Evolio — socle commun (couleurs, reset, boutons, logo…)
+   Chargé par TOUTES les pages.
+   ========================================================== */
+:root {
+  --bg: #f8faf8;
+  --white: #ffffff;
+  --ink: #142d2c;
+  --muted: #6b827e;
+  --teal: #108072;
+  --teal-dark: #0b5c52;
+  --mint: #e2f5ee;
+  --lime: #d4f259;
+  --lime-hover: #c4e442;
+  --coral: #ff8b71;
+  --coral-soft: #ffece5;
+  --coral-ink: #e76f51;
+  --lavender: #f1edff;
+  --lavender-ink: #7968d9;
+  --line: #e3ede7;
+  --shadow: 0 20px 60px rgba(20, 75, 65, 0.08);
+  --shadow-hover: 0 30px 70px rgba(16, 128, 114, 0.15);
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'DM Sans', sans-serif;
+  overflow-x: hidden;
+  position: relative;
+}
+
+/* Taches de couleur d'ambiance en arrière-plan */
+body::before, body::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  z-index: -1;
+  pointer-events: none;
+  filter: blur(40px);
+}
+body::before {
+  top: -100px; left: -150px; width: 500px; height: 500px;
+  background: radial-gradient(circle, rgba(212,242,89,.35) 0%, rgba(16,128,114,.05) 70%, transparent 100%);
+}
+body::after {
+  top: 400px; right: -200px; width: 600px; height: 600px;
+  background: radial-gradient(circle, rgba(226,245,238,.8) 0%, rgba(241,237,255,.4) 60%, transparent 100%);
+}
+
+a { text-decoration: none; color: inherit; }
+button { font: inherit; cursor: pointer; border: 0; background: none; color: inherit; }
+
+.container { width: min(1200px, 90%); margin: auto; }
+
+/* Logo */
+.logo {
+  font: 800 28px 'Manrope', sans-serif;
+  letter-spacing: -1.5px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.logo-dot {
+  width: 8px; height: 8px;
+  background: var(--lime);
+  border-radius: 50%;
+  display: inline-block;
+  box-shadow: 0 0 10px var(--lime);
+}
+
+/* Boutons */
+.btn {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  padding: 15px 26px;
+  border-radius: 16px;
+  font-weight: 700;
+  transition: all .35s var(--ease);
+}
+.btn-primary {
+  background: var(--teal);
+  color: white;
+  box-shadow: 0 10px 25px rgba(16,128,114,.25);
+}
+.btn-primary:hover {
+  background: var(--teal-dark);
+  transform: translateY(-3px);
+  box-shadow: 0 15px 35px rgba(16,128,114,.35);
+}
+.btn-light {
+  background: white;
+  border: 1.5px solid var(--line);
+  color: var(--ink);
+  box-shadow: 0 4px 12px rgba(0,0,0,.02);
+}
+.btn-light:hover { transform: translateY(-3px); border-color: var(--teal); color: var(--teal); }
+
+/* Petite pastille de titre */
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--mint);
+  color: var(--teal-dark);
+  padding: 8px 16px;
+  border-radius: 50px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .8px;
+  text-transform: uppercase;
+  margin-bottom: 24px;
+  border: 1px solid rgba(16,128,114,.1);
+}
+.eyebrow i { color: #f59e0b; }
+
+/* Apparition douce au scroll (voir shared/reveal.js) */
+.js .reveal {
+  opacity: 0;
+  translate: 0 25px;
+  transition: opacity .7s var(--ease), translate .7s var(--ease),
+              transform .35s var(--ease), box-shadow .35s var(--ease), border-color .35s var(--ease);
+}
+.js .reveal.is-visible { opacity: 1; translate: 0 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .js .reveal { opacity: 1; translate: 0 0; transition: none; }
+}
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}

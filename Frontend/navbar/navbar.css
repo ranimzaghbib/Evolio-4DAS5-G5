@@ -1,0 +1,182 @@
+/* ==========================================================
+   Navbar Evolio — composant <evolio-navbar>
+   ========================================================== */
+evolio-navbar { display: block; position: relative; z-index: 50; }
+
+.evn {
+  height: 96px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+.evn .logo span { color: var(--teal); }
+
+.evn-links {
+  display: flex;
+  align-items: center;
+  gap: 36px;
+  color: #556c67;
+  font-size: 14px;
+  font-weight: 600;
+}
+.evn-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  transition: color .3s ease;
+}
+.evn-link::after {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 0;
+  width: 0; height: 2px;
+  background: var(--teal);
+  border-radius: 2px;
+  transition: width .3s ease;
+}
+.evn-link:hover, .evn-link.is-active, .evn-item.is-open > .evn-link { color: var(--teal); }
+.evn-link:hover::after, .evn-link.is-active::after { width: 100%; }
+.evn-caret { font-size: 10px; transition: transform .3s var(--ease); }
+.evn-item.is-open .evn-caret { transform: rotate(180deg); }
+
+/* --- Menu déroulant "Mes cours" --- */
+.evn-item { position: relative; }
+.evn-menu {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: 380px;
+  padding-top: 14px;               /* pont invisible pour garder le survol */
+  opacity: 0;
+  visibility: hidden;
+  translate: -50% 10px;
+  transition: opacity .25s ease, translate .35s var(--ease), visibility .25s;
+}
+.evn-item:hover > .evn-menu,
+.evn-item.is-open > .evn-menu { opacity: 1; visibility: visible; translate: -50% 0; }
+
+.evn-panel {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  padding: 14px;
+  box-shadow: 0 30px 70px rgba(20,75,65,.16);
+}
+.evn-panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 10px 12px;
+  font: 800 12px 'Manrope', sans-serif;
+  letter-spacing: .8px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.evn-badge {
+  background: var(--mint);
+  color: var(--teal-dark);
+  border-radius: 20px;
+  padding: 3px 10px;
+  font-size: 11px;
+}
+.evn-badge.is-demo { background: var(--coral-soft); color: var(--coral-ink); }
+
+.evn-courses { display: grid; gap: 6px; max-height: 340px; overflow-y: auto; }
+.evn-course {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 11px 12px;
+  border-radius: 16px;
+  color: var(--ink);
+  transition: background .2s, transform .25s var(--ease);
+}
+.evn-course:hover, .evn-course:focus-visible { background: #f4f8f6; transform: translateX(4px); outline: none; }
+.evn-course.is-current { background: var(--mint); }
+.evn-course-ico {
+  flex: none;
+  width: 42px; height: 42px;
+  display: grid; place-items: center;
+  border-radius: 13px;
+  font-size: 16px;
+}
+.tone-0 .evn-course-ico, .evn-course-ico.tone-0 { background: var(--mint); color: var(--teal); }
+.evn-course-ico.tone-1 { background: var(--coral-soft); color: var(--coral-ink); }
+.evn-course-ico.tone-2 { background: var(--lavender); color: var(--lavender-ink); }
+.evn-course-txt { min-width: 0; flex: 1; }
+.evn-course-txt strong {
+  display: block;
+  font: 800 14px 'Manrope', sans-serif;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.evn-course-txt small { color: var(--muted); font-size: 12px; font-weight: 500; }
+.evn-course > .fa-arrow-right { font-size: 11px; color: var(--teal); opacity: 0; transition: opacity .2s; }
+.evn-course:hover > .fa-arrow-right { opacity: 1; }
+
+.evn-state { padding: 18px 12px; color: var(--muted); font-size: 13px; text-align: center; line-height: 1.6; }
+.evn-skel { height: 64px; border-radius: 16px; background: linear-gradient(90deg,#f1f6f3 25%,#e7f0eb 50%,#f1f6f3 75%); background-size: 200% 100%; animation: evnSkel 1.2s linear infinite; }
+@keyframes evnSkel { to { background-position: -200% 0; } }
+
+.evn-all {
+  margin-top: 8px;
+  display: flex; justify-content: center; align-items: center; gap: 8px;
+  padding: 13px;
+  border-radius: 14px;
+  background: var(--teal);
+  color: white;
+  font-weight: 700; font-size: 13px;
+  transition: background .25s, transform .25s var(--ease);
+}
+.evn-all:hover { background: var(--teal-dark); transform: translateY(-2px); }
+
+/* --- Actions + burger --- */
+.evn-actions { display: flex; align-items: center; gap: 16px; font-size: 14px; font-weight: 700; }
+.evn-login { padding: 11px 18px; }
+.evn-burger {
+  display: none;
+  width: 46px; height: 46px;
+  border-radius: 14px;
+  border: 1.5px solid var(--line);
+  background: white;
+  font-size: 17px;
+  color: var(--ink);
+}
+
+/* --- Mobile --- */
+@media (max-width: 950px) {
+  .evn { position: relative; }
+  .evn-burger { display: inline-grid; place-items: center; }
+  .evn-links {
+    display: none;
+    position: absolute;
+    top: 88px; left: 0; right: 0;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    padding: 16px;
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    box-shadow: 0 30px 70px rgba(20,75,65,.16);
+  }
+  .evn.is-mobile-open .evn-links { display: flex; }
+  .evn-link { padding: 14px 12px; border-radius: 12px; }
+  .evn-link::after { display: none; }
+  .evn-link:hover { background: #f4f8f6; }
+  .evn-menu {
+    position: static; width: auto; padding-top: 0; translate: none;
+    opacity: 1; visibility: visible; display: none;
+  }
+  .evn-item:hover > .evn-menu { display: none; }
+  .evn-item.is-open > .evn-menu { display: block; translate: none; }
+  .evn-panel { box-shadow: none; border-radius: 18px; background: #fafcfb; }
+  .evn-item { width: 100%; }
+  .evn-item > .evn-link { width: 100%; justify-content: space-between; }
+}
+@media (max-width: 500px) {
+  .evn-login { display: none; }
+  .evn-actions .btn-primary { padding: 12px 16px; }
+}
