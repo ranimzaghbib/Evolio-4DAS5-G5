@@ -8,7 +8,9 @@
   /* Messages du serveur écrits en anglais */
   const MESSAGES = {
     'This account is disabled': 'Ce compte est désactivé. Contactez un administrateur.',
-    'Email already used by another account': 'Cet email est déjà utilisé par un autre compte.'
+    'Email already used by another account': 'Cet email est déjà utilisé par un autre compte.',
+    'The photo must be at most 2 MB': 'La photo ne doit pas dépasser 2 Mo.',
+    'The photo must be a JPEG, PNG, WEBP or GIF image': 'La photo doit être une image JPEG, PNG, WEBP ou GIF.'
   };
 
   function fail(status, message) {
@@ -30,10 +32,11 @@
 
   async function request(path, method = 'GET', body) {
     const headers = { Authorization: 'Bearer ' + await window.EvolioAuth.token() };
-    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    const isForm = body instanceof FormData; // fichier : le navigateur choisit l'en-tête
+    if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json';
     let res;
     try {
-      res = await fetch(API_URL + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+      res = await fetch(API_URL + path, { method, headers, body: body === undefined || isForm ? body : JSON.stringify(body) });
     } catch (e) {
       throw fail(0, 'Le serveur ne répond pas. Vérifiez que la Gateway est lancée (port 8090).');
     }
@@ -52,6 +55,16 @@
 
     profile: (userId) => optional('/users/' + id(userId) + '/profile'),
     saveProfile: (userId, data, exists) => request('/users/' + id(userId) + '/profile', exists ? 'PUT' : 'POST', data),
+
+    /* photo envoyée depuis l'ordinateur ; renvoie le profil à jour */
+    uploadPhoto: (userId, file) => {
+      const form = new FormData();
+      form.append('file', file);
+      return request('/users/' + id(userId) + '/photo', 'PUT', form);
+    },
+    removePhoto: (userId) => request('/users/' + id(userId) + '/photo', 'DELETE'),
+    /* les photos envoyées sont servies par UserService (chemin "/api/...") */
+    photoSrc: (url) => (url && url.startsWith('/api/') ? API_URL.replace(/\/api$/, '') + url : url),
 
     preferences: (userId) => optional('/users/' + id(userId) + '/preferences'),
     savePreferences: (userId, data, exists) => request('/users/' + id(userId) + '/preferences', exists ? 'PUT' : 'POST', data),
