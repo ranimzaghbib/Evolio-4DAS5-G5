@@ -182,6 +182,20 @@
   line-height: 1.45;
 }
 .evl-error[hidden] { display: none; }
+.evl-notice {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  margin: -6px 0 18px;
+  border-radius: 14px;
+  background: var(--mint, #e2f5ee);
+  color: var(--teal-dark, #0b5c52);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.evl-notice i { margin-top: 2px; color: var(--teal, #108072); }
 .evl-error i { margin-top: 2px; }
 .evl-card.is-shaking { animation: evl-shake .4s ease; }
 @keyframes evl-shake { 20%, 60% { translate: -8px 0; } 40%, 80% { translate: 8px 0; } }
@@ -213,3 +227,15 @@
 @media (prefers-reduced-motion: reduce) {
   .evl-dialog[open], .evl-dialog[open]::backdrop, .evl-card.is-shaking, .evl-view.is-entering { animation: none; }
 }
+
+/* ---------- Mot de passe oublié ---------- */
+.evl-forgot { font-size: 14px; white-space: nowrap; }
+.evl-view > form > .evl-caps-line { display: block; margin: -6px 0 12px; }
+.evl-view > form > .evl-caps-line[hidden] { display: none; }
+.evl-foot .evl-link i { margin-right: 4px; }
+.evl-sent { display: grid; justify-items: center; text-align: center; gap: 12px; padding: 20px 0 6px; }
+.evl-sent-ico { width: 72px; height: 72px; border-radius: 24px; display: grid; place-items: center; background: var(--mint, #e2f5ee); color: var(--teal, #108072); font-size: 30px; margin-bottom: 6px; }
+.evl-sent p { color: var(--muted, #6b827e); line-height: 1.6; overflow-wrap: anywhere; }
+.evl-sent p strong { color: var(--ink, #142d2c); }
+.evl-sent-hint { font-size: 13px; }
+.evl-sent .evl-submit { margin-top: 12px; }

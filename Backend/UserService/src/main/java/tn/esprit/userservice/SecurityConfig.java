@@ -48,6 +48,11 @@ public class SecurityConfig {
                                 HttpMethod.POST, "/api/users/register"
                         ).permitAll()
 
+                        // Mot de passe oublié : public (forgot, check, reset)
+                        .requestMatchers(
+                                HttpMethod.POST, "/api/users/password/*"
+                        ).permitAll()
+
                         // Photo de profil : visible sans connexion (balises <img>)
                         .requestMatchers(
                                 HttpMethod.GET, "/api/users/*/photo"
