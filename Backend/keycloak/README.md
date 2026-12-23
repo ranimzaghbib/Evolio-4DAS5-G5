@@ -34,3 +34,18 @@ already exists, run once, while Keycloak is running:
 The client secret is `KEYCLOAK_REGISTRATION_SECRET` (in `.env` here and in
 UserService's environment). The default `evolio-dev-registration-secret` is
 for local development only.
+
+## Mot de passe oublié (emails)
+
+UserService envoie le lien « mot de passe oublié » par email (SMTP).
+
+- **En local** : `docker compose up -d` démarre aussi **Mailpit**, une fausse boîte mail.
+  Tous les emails y arrivent (rien ne part sur Internet) : http://localhost:8025
+- **Avec un vrai serveur d'emails (Brevo ou Gmail)** : copier `Backend/UserService/mail.properties.example`
+  en `mail.properties`, remplir un des deux blocs, relancer UserService. Ce fichier est ignoré par git.
+  (Les variables d'environnement `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_SMTP_AUTH`,
+  `MAIL_STARTTLS`, `MAIL_FROM` marchent aussi, par exemple sur un serveur.)
+- `FRONTEND_URL` (par défaut `http://localhost:5500`) sert à construire le lien de l'email.
+
+Le lien est valable 30 minutes, ne sert qu'une fois, et seule son empreinte SHA-256 est gardée en base
+(table `password_reset_tokens`). La réponse est la même que l'email ait un compte ou non.

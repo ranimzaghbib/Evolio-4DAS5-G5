@@ -31,3 +31,6 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Reglages prives (serveur d emails) ###
+mail.properties

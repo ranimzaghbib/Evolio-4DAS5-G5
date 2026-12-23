@@ -17,6 +17,7 @@
   const FRONT = new URL('../', document.currentScript.src).href;
   const CONFIG = { url: 'http://localhost:9090', realm: 'Evolio', clientId: 'evolio-frontend' };
   const REGISTER_URL = 'http://localhost:8090/users/api/users/register'; // via la Gateway
+  const PASSWORD_URL = 'http://localhost:8090/users/api/users/password';  // mot de passe oublié
   const OIDC = CONFIG.url + '/realms/' + CONFIG.realm + '/protocol/openid-connect';
   const KEY = 'evolio.session';
 
@@ -165,6 +166,36 @@
     return signIn(email, password, true);
   }
 
+  /* ---------------- mot de passe oublié (UserService, sans connexion) ---------------- */
+  const PASSWORD_MESSAGES = {
+    'This reset link is invalid or has expired': 'Ce lien n\'est plus valable : il a expiré ou a déjà servi. Demandez-en un nouveau.',
+    'This password is not accepted. Use at least 8 characters': 'Ce mot de passe est refusé : utilisez au moins 8 caractères.',
+    'Emails cannot be sent right now': "L'email n'a pas pu être envoyé. Réessayez dans quelques minutes ; si cela continue, l'administrateur doit vérifier le serveur d'emails (mail.properties ou Mailpit).",
+    'Password reset is not available right now': 'La réinitialisation est indisponible. Vérifiez que Keycloak est lancé et configuré (Backend/keycloak/setup-login.ps1).'
+  };
+
+  async function passwordCall(path, body) {
+    checkProtocol();
+    let res;
+    try {
+      res = await fetch(PASSWORD_URL + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    } catch (e) {
+      throw new Error('Le serveur ne répond pas. Vérifiez que la Gateway (8090) et UserService (8081) sont lancés.');
+    }
+    if (res.ok) return res.status === 200 ? res.json() : null;
+    const data = await res.json().catch(() => ({}));
+    let message = PASSWORD_MESSAGES[data.message];
+    if (!message && data.details) message = Object.keys(data.details).map((k) => FIELD_MESSAGES[k] || data.details[k]).join(' ');
+    if (!message && (res.status === 401 || res.status === 403)) message = 'La Gateway refuse la demande : redémarrez-la pour charger la nouvelle configuration (port 8090).';
+    if (!message && res.status === 503) message = "UserService n'est pas disponible. Lancez-le (port 8081) et attendez quelques secondes.";
+    const error = new Error(message || 'La demande a échoué (' + res.status + ').');
+    error.status = res.status;
+    throw error;
+  }
+  const forgotPassword = (email) => passwordCall('/forgot', { email });
+  const checkResetToken = (token) => passwordCall('/check', { token }).then((r) => Boolean(r && r.valid));
+  const resetPassword = (token, password) => passwordCall('/reset', { token, password });
+
   const returnUrl = (target) => {
     const url = new URL(target || location.href, location.href);
     if (url.hostname === '127.0.0.1') url.hostname = 'localhost';
@@ -172,14 +203,16 @@
     return url.href;
   };
 
-  /* Ouvrent la fenêtre ; après succès, vont vers target (ou rechargent la page) */
-  async function login(target) {
+  /* Ouvrent la fenêtre ; après succès, vont vers target (ou rechargent la page).
+     options.notice : message d'information affiché en haut du formulaire */
+  async function login(target, options = {}) {
     checkProtocol();
-    if (await openDialog('login')) location.assign(returnUrl(target));
+    // options.view = 'forgot' : ouvre directement « Mot de passe oublié »
+    if (await openDialog(options.view === 'forgot' ? 'forgot' : 'login', options.notice)) location.assign(returnUrl(target));
   }
-  async function register(target) {
+  async function register(target, options = {}) {
     checkProtocol();
-    if (await openDialog('register')) location.assign(returnUrl(target));
+    if (await openDialog('register', options.notice)) location.assign(returnUrl(target));
   }
 
   async function logout() {
@@ -262,9 +295,10 @@
       fields: () =>
         field('evl-email', 'Email', 'fa-regular fa-envelope', 'name="email" type="email" autocomplete="username" placeholder="vous@exemple.com" maxlength="254" required') +
         field('evl-password', 'Mot de passe', 'fa-solid fa-lock', 'name="password" type="password" autocomplete="current-password" placeholder="Votre mot de passe" required', eyeButton) +
-        `<div class="evl-row">
+        `<span class="evl-caps evl-caps-line" hidden><i class="fa-solid fa-arrow-up" aria-hidden="true"></i> Majuscules activées</span>
+        <div class="evl-row">
           <label class="evl-check"><input type="checkbox" name="remember" checked> Se souvenir de moi</label>
-          <span class="evl-caps" hidden><i class="fa-solid fa-arrow-up" aria-hidden="true"></i> Majuscules activées</span>
+          <a href="#" class="evl-link evl-forgot" data-switch="forgot">Mot de passe oublié ?</a>
         </div>`,
       submit: 'Se connecter',
       busy: 'Connexion…',
@@ -289,6 +323,17 @@
       submit: 'Créer mon compte',
       busy: 'Création du compte…',
       foot: 'Déjà un compte ? <a href="#" class="evl-link" data-switch="login">Se connecter</a>'
+    },
+    forgot: {
+      sideTitle: 'Un oubli, <span>ça arrive.</span>',
+      sideText: 'Indiquez votre email : vous recevrez un lien pour choisir un nouveau mot de passe, en toute sécurité.',
+      title: 'Mot de passe oublié',
+      sub: 'Nous vous enverrons un lien valable 30 minutes.',
+      fields: () =>
+        field('evl-email', 'Email du compte', 'fa-regular fa-envelope', 'name="email" type="email" autocomplete="email" placeholder="vous@exemple.com" maxlength="254" required'),
+      submit: 'Envoyer le lien',
+      busy: 'Envoi…',
+      foot: '<a href="#" class="evl-link" data-switch="login"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Retour à la connexion</a>'
     }
   };
 
@@ -300,7 +345,7 @@
   let openPromise = null;
 
   /* Résout true après connexion, false si l'utilisateur ferme la fenêtre */
-  function openDialog(mode) {
+  function openDialog(mode, notice) {
     if (openPromise) return openPromise;
     openPromise = new Promise((resolve) => {
       const dialog = document.createElement('dialog');
@@ -335,6 +380,7 @@
         view.innerHTML = `
           <h1 id="evl-title">${v.title}</h1>
           <p class="evl-sub">${v.sub}</p>
+          ${notice ? `<div class="evl-notice" role="status"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span>${esc(notice)}</span></div>` : ''}
           <form novalidate>
             <div class="evl-error" role="alert" hidden><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span></span></div>
             ${v.fields()}
@@ -357,6 +403,7 @@
         const submit = $('.evl-submit');
         const password = $('#evl-password');
         const eye = $('.evl-eye');
+        const caps = $('.evl-caps');
 
         const showError = (message, input) => {
           errorBox.hidden = false;
@@ -368,7 +415,7 @@
           card.classList.add('is-shaking');
         };
 
-        eye.addEventListener('click', () => {
+        if (eye) eye.addEventListener('click', () => {
           const visible = password.type === 'password';
           view.querySelectorAll('input[name="password"], input[name="confirm"]').forEach((i) => { i.type = visible ? 'text' : 'password'; });
           eye.setAttribute('aria-pressed', String(visible));
@@ -378,7 +425,7 @@
         });
 
         view.querySelectorAll('input[type="password"]').forEach((i) => i.addEventListener('keyup', (e) => {
-          $('.evl-caps').hidden = !e.getModifierState?.('CapsLock');
+          caps.hidden = !e.getModifierState?.('CapsLock');
         }));
         view.querySelectorAll('.evl-input input').forEach((i) => i.addEventListener('input', () => i.closest('.evl-field').classList.remove('is-invalid')));
 
@@ -391,20 +438,42 @@
           });
         }
 
-        view.querySelector('[data-switch]').addEventListener('click', (e) => {
+        view.querySelectorAll('[data-switch]').forEach((link) => link.addEventListener('click', (e) => {
           e.preventDefault();
           show(e.currentTarget.dataset.switch, { email: $('#evl-email').value.trim() });
-        });
+        }));
 
         const resetButton = () => {
           submit.disabled = false;
           submit.innerHTML = v.submit + ' <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>';
         };
 
+        /* Mot de passe oublié : même message, que le compte existe ou non */
+        async function sendResetLink(email) {
+          submit.disabled = true;
+          submit.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> ' + v.busy;
+          try {
+            await forgotPassword(email);
+          } catch (err) {
+            resetButton();
+            return showError(err.message, err.status === 400 ? input('email') : null);
+          }
+          view.innerHTML = `
+            <div class="evl-sent" role="status">
+              <span class="evl-sent-ico" aria-hidden="true"><i class="fa-regular fa-envelope-open"></i></span>
+              <h1 id="evl-title">Vérifiez votre boîte mail</h1>
+              <p>Si un compte Evolio existe pour <strong>${esc(email)}</strong>, un email avec un lien de réinitialisation vient de lui être envoyé.</p>
+              <p class="evl-sent-hint">Le lien est valable 30 minutes. Pensez à regarder dans les courriers indésirables.</p>
+              <button type="button" class="btn btn-primary evl-submit" data-switch="login">Retour à la connexion <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
+            </div>`;
+          view.querySelector('[data-switch]').addEventListener('click', () => show('login', { email }));
+          view.querySelector('button').focus();
+        }
+        const input = (name) => form.elements[name];
+
         form.addEventListener('submit', async (e) => {
           e.preventDefault();
           const data = Object.fromEntries(new FormData(form));
-          const input = (name) => form.elements[name];
           data.email = data.email.trim();
 
           if (mode === 'register') {
@@ -415,6 +484,7 @@
           }
           if (!data.email) return showError('Saisissez votre email.', input('email'));
           if (!input('email').checkValidity()) return showError("Cette adresse email n'est pas valide.", input('email'));
+          if (mode === 'forgot') return sendResetLink(data.email);
           if (!data.password) return showError('Saisissez votre mot de passe.', input('password'));
           if (mode === 'register') {
             if (data.password.length < 8) return showError('Le mot de passe doit contenir au moins 8 caractères.', input('password'));
@@ -459,6 +529,7 @@
 
   window.EvolioAuth = {
     ready, login, register, logout, token, user, signIn, signUp,
+    forgotPassword, checkResetToken, resetPassword,
     account: () => { location.assign(CONFIG.url + '/realms/' + CONFIG.realm + '/account'); return Promise.resolve(); },
     /* faux : inutile de contacter Keycloak, le visiteur n'est pas connecté */
     mayBeConnected: () => location.protocol.startsWith('http') && (Boolean(starting) || Boolean(store.get()))

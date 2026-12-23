@@ -20,12 +20,14 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import tn.esprit.userservice.Controllers.PasswordResetController;
 import tn.esprit.userservice.Controllers.RegistrationController;
 import tn.esprit.userservice.Controllers.UserController;
 import tn.esprit.userservice.Exceptions.AccountDisabledException;
 import tn.esprit.userservice.Exceptions.ConflictException;
 import tn.esprit.userservice.Security.AccessGuard;
 import tn.esprit.userservice.Service.CurrentUserService;
+import tn.esprit.userservice.Service.PasswordResetService;
 import tn.esprit.userservice.Service.RegistrationService;
 import tn.esprit.userservice.Service.UserService;
 
@@ -55,7 +57,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Uses a small local issuer instead of Keycloak, so that real signed tokens go
  * through the real validation (signature, issuer, audience, expiry).
  */
-@WebMvcTest({UserController.class, RegistrationController.class})
+@WebMvcTest({UserController.class, RegistrationController.class, PasswordResetController.class})
 @Import({SecurityConfig.class, SecurityErrorHandler.class})
 class SecurityConfigTest {
 
@@ -74,6 +76,9 @@ class SecurityConfigTest {
 
     @MockitoBean
     private RegistrationService registrationService;
+
+    @MockitoBean
+    private PasswordResetService passwordResetService;
 
     // Ownership rules are tested in AccessRulesTest
     @MockitoBean(name = "access")
@@ -223,6 +228,50 @@ class SecurityConfigTest {
                         .contentType("application/json").content(NEW_ACCOUNT))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.message").value("Email already used by another account"));
+    }
+
+    @Test
+    void forgotPasswordDoesNotRequireLogin() throws Exception {
+        mvc.perform(post("/api/users/password/forgot")
+                        .contentType("application/json").content("{\"email\":\"ranim@example.com\"}"))
+                .andExpect(status().isAccepted());
+
+        verify(passwordResetService).requestReset("ranim@example.com");
+    }
+
+    @Test
+    void forgotPasswordValidatesTheEmail() throws Exception {
+        mvc.perform(post("/api/users/password/forgot")
+                        .contentType("application/json").content("{\"email\":\"bad\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.details.email").isNotEmpty());
+
+        verifyNoInteractions(passwordResetService);
+    }
+
+    @Test
+    void resetPasswordDoesNotRequireLogin() throws Exception {
+        when(passwordResetService.isValid("abc")).thenReturn(true);
+
+        mvc.perform(post("/api/users/password/check")
+                        .contentType("application/json").content("{\"token\":\"abc\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.valid").value(true));
+        mvc.perform(post("/api/users/password/reset")
+                        .contentType("application/json").content("{\"token\":\"abc\",\"password\":\"NouveauMdp-2026\"}"))
+                .andExpect(status().isNoContent());
+
+        verify(passwordResetService).resetPassword("abc", "NouveauMdp-2026");
+    }
+
+    @Test
+    void resetPasswordRejectsShortPasswords() throws Exception {
+        mvc.perform(post("/api/users/password/reset")
+                        .contentType("application/json").content("{\"token\":\"abc\",\"password\":\"short\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.details.password").isNotEmpty());
+
+        verifyNoInteractions(passwordResetService);
     }
 
     @Test
