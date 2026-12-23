@@ -1,4 +1,4 @@
-# ⚡ Démarrage Rapide - 3 étapes
+# ⚡ Démarrage Rapide - 4 étapes
 
 ## 1️⃣ Démarre MySQL (XAMPP)
 
@@ -13,7 +13,18 @@ C:\xampp\xampp-control.exe
 
 ---
 
-## 2️⃣ Démarre le Backend
+## 2️⃣ Démarre Keycloak (Docker Desktop doit être lancé)
+
+```bash
+cd Backend\keycloak
+docker compose up -d --wait
+```
+
+La première fois, copie `.env.example` vers `.env` et choisis un mot de passe admin (voir `Backend/keycloak/README.md`).
+
+---
+
+## 3️⃣ Démarre le Backend
 
 **Double-clic sur :**
 ```
@@ -27,16 +38,14 @@ Started UserServiceApplication in X seconds
 
 ---
 
-## 3️⃣ Teste le Frontend
+## 4️⃣ Teste l'API avec Swagger
 
-**Ouvre dans ton navigateur :**
-```
-Frontend\homepage\index.html
-```
+1. Ouvre `http://localhost:8081/swagger-ui/index.html`
+2. Clique sur **Authorize**, client_id `evolio-frontend`, puis connecte-toi ou crée un compte dans Keycloak
+3. Appelle `GET /api/users/me` : ton utilisateur est créé dans la base à la première connexion
+4. Teste les autres endpoints avec l'`id` reçu
 
-**Clique sur "Connexion" → "S'inscrire"**
-
-✅ Remplis le formulaire et crée ton compte !
+Sans token, l'API répond **401**. `GET /api/users` demande le rôle `ADMIN` (sinon **403**).
 
 ---
 
@@ -44,12 +53,7 @@ Frontend\homepage\index.html
 
 ### Le backend fonctionne si :
 
-Ouvre dans ton navigateur :
-```
-http://localhost:8085/api/users
-```
-
-Tu dois voir : `[]` ou une liste d'utilisateurs
+`http://localhost:8081/api/users` affiche une erreur JSON **401** quand tu n'es pas connecté.
 
 ---
 
@@ -59,17 +63,17 @@ Tu dois voir : `[]` ou une liste d'utilisateurs
 - Ferme Skype (il utilise le port 3306)
 - Ou change le port MySQL dans XAMPP config
 
-### Erreur "Port 8085 already in use"
+### Erreur "Port 8081 already in use"
 ```bash
 # Trouve et tue le processus
-netstat -ano | findstr :8085
+netstat -ano | findstr :8081
 taskkill /PID <numero_affiche> /F
 ```
 
 ### Le frontend dit "Failed to fetch"
-1. Vérifie que MySQL est démarré (XAMPP)
-2. Vérifie que le backend est démarré
-3. Vérifie que `http://localhost:8085/api/users` fonctionne
+1. Vérifie que MySQL, Keycloak, Eureka, la Gateway et le backend sont démarrés
+2. Appelle l'API par la Gateway : `http://localhost:8090/users/api/users/...`
+3. Ouvre la page avec `http://localhost:5500`, pas en double-cliquant sur le fichier
 
 ---
 
@@ -78,7 +82,7 @@ taskkill /PID <numero_affiche> /F
 **Si tu vois "Started UserServiceApplication" :**
 ✅ **Le backend fonctionne !**
 
-**Maintenant teste la création de compte depuis le frontend !**
+**Maintenant connecte-toi depuis Swagger !**
 
 ---
 

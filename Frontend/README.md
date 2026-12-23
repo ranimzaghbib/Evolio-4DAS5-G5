@@ -1,11 +1,17 @@
 # Evolio frontend
 
-Plain HTML, CSS and JavaScript. No installation needed: open `homepage/index.html` in a browser.
+Plain HTML, CSS and JavaScript. No installation needed.
+
+Serve this folder at **http://localhost:5500** (VS Code: right-click
+`homepage/index.html` > *Open with Live Server*). IntelliJ's *Open in Browser*
+(port 63342) works too. Opening the file directly
+still shows the pages, but login does not work that way.
 
 | Folder | Content |
 | --- | --- |
 | `homepage/` | Home page (`index.html` + `home.css`) |
 | `course-service/` | "Mes cours" page: course list, and course detail with `?id=` (`index.html`, `courses.css`, `courses.js`) |
+| `user-service/` | "Mon espace": profile, skills, certificates, portfolio, preferences, Learning DNA quiz, user list for admins (`index.html`), and a member's portfolio (`portfolio.html?slug=`) |
 | `navbar/` | Reusable navigation bar, with the "Mes cours" dropdown (`navbar.css`, `navbar.js`) |
 | `footer/` | Reusable footer (`footer.css`, `footer.js`) |
 | `shared/` | Common colors/buttons/logo (`base.css`), scroll animation (`reveal.js`), course API (`courses-api.js`), demo courses (`demo-courses.js`) |
@@ -16,6 +22,17 @@ Plain HTML, CSS and JavaScript. No installation needed: open `homepage/index.htm
 (`GET http://localhost:8082/api/courses`). If the service is not running, the
 pages fall back to example courses from `shared/demo-courses.js` and show a
 "Mode démo" notice. To go through the Gateway, change `API_URL` in that file.
+
+## Login and user space
+
+Start MySQL, Keycloak (9090), Eureka (8761), UserService (8081) and the
+Gateway (8090).
+
+- `shared/auth.js` handles login with Keycloak. The navbar loads it on every
+  page. Useful calls: `EvolioAuth.login()`, `EvolioAuth.user()`,
+  `await EvolioAuth.token()`.
+- `user-service/user-api.js` calls UserService through the Gateway.
+- The user is created in the database on the first visit to "Mon espace".
 
 ## Use the navbar and footer in a new page
 

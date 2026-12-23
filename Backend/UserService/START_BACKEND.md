@@ -56,7 +56,18 @@ Mais tu peux aussi la créer manuellement :
 
 ---
 
-### Étape 3 : Démarrer le Backend Spring Boot
+### Étape 3 : Démarrer Keycloak
+
+```bash
+cd Backend\keycloak
+docker compose up -d --wait
+```
+
+La première fois, copie `.env.example` vers `.env` et choisis un mot de passe admin (voir `Backend/keycloak/README.md`).
+
+---
+
+### Étape 4 : Démarrer le Backend Spring Boot
 
 #### Option A : Avec Maven (Recommandé)
 
@@ -81,7 +92,7 @@ cd Backend\UserService
 
 ---
 
-### Étape 4 : Vérifier que ça fonctionne
+### Étape 5 : Vérifier que ça fonctionne
 
 #### Dans le terminal, tu devrais voir :
 ```
@@ -99,70 +110,27 @@ Started UserServiceApplication in 15.234 seconds
 
 #### Dans ton navigateur, teste :
 ```
-http://localhost:8085/api/users
+http://localhost:8081/api/users
 ```
 
-✅ **Si tu vois `[]` ou une liste d'utilisateurs : C'EST BON !**
+✅ **Si tu vois une erreur JSON 401 (non connecté) : C'EST BON !**
 
 ---
 
-## 🧪 Test rapide de l'API
+## 🧪 Test rapide de l'API (Swagger)
 
-### Avec curl (PowerShell) :
-```powershell
-# Lister les utilisateurs
-curl http://localhost:8085/api/users
+1. Ouvre `http://localhost:8081/swagger-ui/index.html`
+2. Clique sur **Authorize**, client_id `evolio-frontend`, puis connecte-toi ou crée un compte dans Keycloak
+3. Appelle `GET /api/users/me` : ton utilisateur est créé dans la base à la première connexion
+4. Teste les autres endpoints avec l'`id` reçu
 
-# Créer un utilisateur
-curl -X POST http://localhost:8085/api/users `
-  -H "Content-Type: application/json" `
-  -d '{\"nom\":\"Test\",\"prenom\":\"User\",\"email\":\"test@evolio.tn\",\"keycloakId\":\"kc-123\"}'
-```
-
-### Avec le frontend :
-1. Ouvre `Frontend/homepage/index.html`
-2. Clique sur **"Connexion"**
-3. Clique sur **"S'inscrire"**
-4. Remplis le formulaire et clique sur **"Créer mon compte"**
-5. ✅ Si ça marche : Le compte est créé !
+Sans token, l'API répond **401**. `GET /api/users` demande le rôle `ADMIN` (sinon **403**).
 
 ---
 
-## 🔧 Configuration CORS (si erreur CORS)
+## 🔧 CORS
 
-Si tu vois une erreur CORS dans la console du navigateur, ajoute cette configuration :
-
-### Crée le fichier : `Backend/UserService/src/main/java/tn/esprit/userservice/Config/WebConfig.java`
-
-```java
-package tn.esprit.userservice.Config;
-
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
-import org.springframework.web.cors.CorsConfiguration;
-import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
-import org.springframework.web.filter.CorsFilter;
-
-@Configuration
-public class WebConfig {
-    
-    @Bean
-    public CorsFilter corsFilter() {
-        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
-        CorsConfiguration config = new CorsConfiguration();
-        
-        config.setAllowCredentials(true);
-        config.addAllowedOriginPattern("*");
-        config.addAllowedHeader("*");
-        config.addAllowedMethod("*");
-        
-        source.registerCorsConfiguration("/api/**", config);
-        return new CorsFilter(source);
-    }
-}
-```
-
-Redémarre le backend après cette modification.
+Le CORS est configuré **uniquement dans la Gateway** (`Backend/Gateway`). Le frontend doit appeler `http://localhost:8090/users/api/...`. N'ajoute pas de configuration CORS dans UserService : les en-têtes seraient en double et le navigateur bloquerait la réponse.
 
 ---
 
@@ -172,17 +140,19 @@ Redémarre le backend après cette modification.
 |---------|------|-----|
 | MySQL | 3306 | `localhost:3306` |
 | phpMyAdmin | 80 | `http://localhost/phpmyadmin` |
-| UserService | 8085 | `http://localhost:8085` |
-| Eureka (optionnel) | 8761 | `http://localhost:8761` |
+| UserService | 8081 | `http://localhost:8081` |
+| Keycloak | 9090 | `http://localhost:9090` |
+| Gateway | 8090 | `http://localhost:8090/users/api/...` |
+| Eureka (requis pour la Gateway) | 8761 | `http://localhost:8761` |
 
 ---
 
 ## 🐛 Dépannage
 
-### Erreur : "Port 8085 already in use"
+### Erreur : "Port 8081 already in use"
 ```bash
-# Trouve le processus qui utilise le port 8085
-netstat -ano | findstr :8085
+# Trouve le processus qui utilise le port 8081
+netstat -ano | findstr :8081
 
 # Tue le processus (remplace PID par le numéro affiché)
 taskkill /PID <PID> /F
@@ -209,11 +179,12 @@ Attends quelques secondes et recharge la page.
 
 - [ ] XAMPP ouvert
 - [ ] MySQL démarré (vert dans XAMPP)
+- [ ] Keycloak démarré (port 9090)
 - [ ] Terminal ouvert dans `Backend/UserService`
 - [ ] Commande `mvn spring-boot:run` exécutée
 - [ ] Message "Started UserServiceApplication" affiché
-- [ ] `http://localhost:8085/api/users` accessible
-- [ ] Frontend peut créer un utilisateur
+- [ ] `http://localhost:8081/api/users` répond 401 sans connexion
+- [ ] Connexion réussie depuis Swagger
 - [ ] Tout fonctionne ! 🎉
 
 ---
@@ -238,9 +209,9 @@ mvn spring-boot:run
 Les logs sont affichés dans le terminal. Cherche :
 - ✅ `Started UserServiceApplication` = Démarré avec succès
 - ⚠️ `Failed to configure a DataSource` = Problème MySQL
-- ⚠️ `Port 8085 is already in use` = Port occupé
+- ⚠️ `Port 8081 is already in use` = Port occupé
 - ✅ `Hibernate: create table users` = Tables créées
 
 ---
 
-**Maintenant, démarre le backend et teste le frontend ! 🚀**
+**Maintenant, démarre le backend et teste Swagger ! 🚀**

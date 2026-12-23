@@ -16,7 +16,7 @@ import org.springframework.cloud.client.discovery.EnableDiscoveryClient;
  * URL : http://localhost:8090
  * 
  * Routes configurées :
- * - /users/** → USER-SERVICE (port 8081)
+ * - /users/** → USERSERVICE (module UserService, port 8081)
  * - /courses/** → COURSE-SERVICE (port 8082)
  * - /marketplace/** → MARKETPLACE-SERVICE (port 8083)
  * - /enrollments/** → ENROLLMENT-SERVICE (port 8084)

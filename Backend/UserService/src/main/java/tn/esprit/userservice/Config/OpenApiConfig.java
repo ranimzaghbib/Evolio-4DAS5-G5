@@ -10,6 +10,7 @@ import io.swagger.v3.oas.models.security.OAuthFlows;
 import io.swagger.v3.oas.models.security.OAuthFlow;
 import io.swagger.v3.oas.models.security.Scopes;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -17,7 +18,11 @@ import org.springframework.context.annotation.Configuration;
 public class OpenApiConfig {
 
     @Bean
-    public OpenAPI userServiceOpenAPI() {
+    public OpenAPI userServiceOpenAPI(
+            @Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri}")
+            String issuerUri) {
+
+        String oidcUrl = issuerUri + "/protocol/openid-connect";
 
         return new OpenAPI()
                 .info(new Info()
@@ -31,8 +36,8 @@ public class OpenApiConfig {
                                         .type(SecurityScheme.Type.OAUTH2)
                                         .flows(new OAuthFlows()
                                                 .authorizationCode(new OAuthFlow()
-                                                        .authorizationUrl("http://localhost:9090/realms/Evolio/protocol/openid-connect/auth")
-                                                        .tokenUrl("http://localhost:9090/realms/Evolio/protocol/openid-connect/token")
+                                                        .authorizationUrl(oidcUrl + "/auth")
+                                                        .tokenUrl(oidcUrl + "/token")
                                                         .scopes(new Scopes()
                                                                 .addString("openid", "OpenID Connect")
                                                                 .addString("profile", "User profile")
