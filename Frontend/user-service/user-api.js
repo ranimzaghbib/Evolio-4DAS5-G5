@@ -23,7 +23,7 @@
     let body = {};
     try { body = await res.json(); } catch (e) { /* corps vide */ }
     if (res.status === 401) return fail(401, 'Votre session a expiré. Reconnectez-vous.');
-    if (res.status === 503) return fail(503, "UserService n'est pas disponible. Lancez-le (port 8081) et attendez quelques secondes.");
+    if (res.status === 503) return fail(503, body.message || "UserService n'est pas disponible. Lancez-le (port 8081) et attendez quelques secondes.");
     if (body.details) return fail(res.status, Object.values(body.details).join(' '));
     if (res.status === 403 && !MESSAGES[body.message]) return fail(403, "Vous n'avez pas le droit de faire cette action.");
     if (res.status >= 500 || !body.message) return fail(res.status, 'Une erreur est survenue (' + res.status + ').');
@@ -88,6 +88,9 @@
     removePortfolio: (portfolioId) => request('/portfolios/' + id(portfolioId), 'DELETE'),
 
     learningProfile: (userId) => optional('/users/' + id(userId) + '/learning-profile'),
-    submitQuiz: (userId, answers) => request('/users/' + id(userId) + '/learning-profile', 'POST', { answers })
+    submitQuiz: (userId, answers) => request('/users/' + id(userId) + '/learning-profile', 'POST', { answers }),
+
+    /* Assistant IA (Ollama) : history = [{ role: 'user' | 'assistant', content }] */
+    chat: (question, history) => request('/ai/chat', 'POST', { question, history })
   };
 })();

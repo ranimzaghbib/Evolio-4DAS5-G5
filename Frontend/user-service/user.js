@@ -40,6 +40,8 @@
       return;
     }
 
+    if (window.EvolioChat) window.EvolioChat.mount(me); // assistant IA, en bas à droite
+
     const fullName = me.prenom + ' ' + me.nom;
     app.innerHTML = `
       <header class="us-head">
