@@ -48,6 +48,11 @@ public class SecurityConfig {
                                 HttpMethod.POST, "/api/users/register"
                         ).permitAll()
 
+                        // Photo de profil : visible sans connexion (balises <img>)
+                        .requestMatchers(
+                                HttpMethod.GET, "/api/users/*/photo"
+                        ).permitAll()
+
                         // Consulter tous les utilisateurs : ADMIN uniquement
                         .requestMatchers(
                                 HttpMethod.GET, "/api/users"
@@ -57,6 +62,11 @@ public class SecurityConfig {
                         .requestMatchers(
                                 HttpMethod.GET, "/api/users/email/**"
                         ).hasRole("ADMIN")
+
+                        // Retirer sa photo : le propriétaire (vérifié par @access)
+                        .requestMatchers(
+                                HttpMethod.DELETE, "/api/users/*/photo"
+                        ).authenticated()
 
                         // Suppression : ADMIN uniquement
                         .requestMatchers(

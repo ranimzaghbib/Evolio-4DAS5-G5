@@ -54,6 +54,21 @@ textarea.us-input { resize: vertical; line-height: 1.6; }
 .us-checks legend { margin-bottom: 12px; }
 .us-check { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; cursor: pointer; }
 .us-check input, .us-option input { width: 18px; height: 18px; accent-color: var(--teal); }
+.us-label { font-size: 13px; font-weight: 700; color: #556c67; }
+.us-photo {
+  display: flex; align-items: center; gap: 22px; padding: 18px 20px; border-radius: 22px;
+  border: 2px dashed #cfded7; background: #f6faf8; transition: border-color .2s, background .2s;
+}
+.us-photo.is-over { border-color: var(--teal); background: var(--mint); }
+.us-photo.is-busy { opacity: .7; cursor: progress; }
+.us-photo .us-avatar { width: 88px; height: 88px; border-radius: 26px; font-size: 28px; }
+.us-photo-text { display: grid; gap: 4px; min-width: 0; }
+.us-photo-text strong { font-size: 15px; }
+.us-photo-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+.us-photo-pick { cursor: pointer; }
+.us-photo-pick:focus-within { outline: 3px solid rgba(16,128,114,.45); outline-offset: 2px; }
+.us-photo-pick.is-disabled { pointer-events: none; opacity: .6; }
+@media (max-width: 560px) { .us-photo { flex-direction: column; text-align: center; } .us-photo-actions { justify-content: center; } }
 .us-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 12px; }
 .us-main .btn, .us-dialog .btn { padding: 13px 20px; font-size: 14px; }
 .btn:disabled { opacity: .6; cursor: progress; }
@@ -65,6 +80,12 @@ textarea.us-input { resize: vertical; line-height: 1.6; }
 .us-account strong { overflow-wrap: anywhere; }
 .us-account .btn, .us-share .btn { margin-left: auto; }
 .us-share .us-link { min-width: 0; overflow-wrap: anywhere; }
+.us-pdf { flex-wrap: nowrap; gap: 18px; }
+.us-pdf-ico { flex: none; width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; background: var(--coral-soft); color: var(--coral-ink); font-size: 22px; }
+.us-pdf-text { display: grid; gap: 4px; min-width: 0; }
+.us-pdf-text small { line-height: 1.5; }
+.us-pdf .btn { flex: none; }
+@media (max-width: 700px) { .us-pdf { flex-wrap: wrap; } }
 
 /* ---------- Listes ---------- */
 .us-list { list-style: none; display: grid; gap: 12px; }

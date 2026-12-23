@@ -133,17 +133,91 @@
         ${field('specialite', 'Spécialité', p.specialite, 'maxlength="255" placeholder="Génie logiciel"')}
         ${field('telephone', 'Téléphone', p.telephone, 'type="tel" autocomplete="tel" maxlength="30" pattern="[+0-9 ().\\-]{6,30}" title="Chiffres, espaces et + uniquement"')}
         ${field('dateNaissance', 'Date de naissance', p.dateNaissance, `type="date" autocomplete="bday" min="1900-01-01" max="${new Date().toLocaleDateString('sv-SE')}"`)}
-        ${field('photoUrl', 'Lien de la photo', p.photoUrl, 'type="url" maxlength="255" pattern="https?://.+" title="Le lien doit commencer par http:// ou https://" placeholder="https://…"')}
+        <div class="us-field us-wide">
+          <span class="us-label" id="photo-label">Photo de profil</span>
+          <div class="us-photo" id="photo-drop">
+            <span id="photo-preview">${UI.avatar(me.prenom + ' ' + me.nom, p.photoUrl)}</span>
+            <div class="us-photo-text">
+              <strong>Glissez une image ici ou choisissez un fichier</strong>
+              <small>JPEG, PNG, WEBP ou GIF · 2 Mo maximum</small>
+              <div class="us-photo-actions">
+                <label class="btn btn-light us-photo-pick"><i class="fa-solid fa-upload" aria-hidden="true"></i> Choisir une photo
+                  <input type="file" id="photo-file" accept="image/jpeg,image/png,image/webp,image/gif" class="sr-only">
+                </label>
+                <button class="btn us-btn-danger" type="button" id="photo-remove" ${p.photoUrl ? '' : 'hidden'}><i class="fa-solid fa-trash" aria-hidden="true"></i> Retirer</button>
+              </div>
+            </div>
+          </div>
+          <input type="hidden" name="photoUrl" id="photo-url" value="${esc(p.photoUrl || '')}">
+        </div>
         ${area('bio', 'Biographie', p.bio, 1000)}
         <div class="us-actions us-wide"><button class="btn btn-primary" type="submit">Enregistrer le profil</button></div>
       </form>`;
     box.querySelector('#account').addEventListener('click', () => window.EvolioAuth.account().catch((e) => UI.toast(e.message, 'error')));
+    let exists = Boolean(profile); // l'envoi d'une photo crée le profil s'il n'existe pas
+    bindPhoto(box, (saved) => { exists = true; return saved; });
     onSubmit(box.querySelector('form'), async (data) => {
-      const saved = await API.saveProfile(me.id, data, Boolean(profile));
+      const saved = await API.saveProfile(me.id, data, exists);
       setAvatar(saved.photoUrl);
       UI.toast('Profil enregistré.');
-      if (!profile) await refresh(renderProfile, box);
+      if (!exists) await refresh(renderProfile, box);
     });
+  }
+
+  /* ---------------- photo de profil depuis l'ordinateur ---------------- */
+  const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+  const PHOTO_MAX = 2 * 1024 * 1024;
+
+  function bindPhoto(box, onSaved) {
+    const drop = box.querySelector('#photo-drop');
+    const input = box.querySelector('#photo-file');
+    const remove = box.querySelector('#photo-remove');
+    const pick = box.querySelector('.us-photo-pick');
+
+    const show = (photoUrl) => {
+      box.querySelector('#photo-url').value = photoUrl || '';
+      box.querySelector('#photo-preview').innerHTML = UI.avatar(me.prenom + ' ' + me.nom, photoUrl);
+      remove.hidden = !photoUrl;
+      setAvatar(photoUrl);
+    };
+
+    async function send(file) {
+      if (!file) return;
+      if (!PHOTO_TYPES.includes(file.type)) return UI.toast('La photo doit être une image JPEG, PNG, WEBP ou GIF.', 'error');
+      if (file.size > PHOTO_MAX) return UI.toast('La photo ne doit pas dépasser 2 Mo.', 'error');
+      // aperçu immédiat pendant l'envoi
+      const local = URL.createObjectURL(file);
+      box.querySelector('#photo-preview').innerHTML = `<span class="us-avatar" aria-hidden="true"><img src="${local}" alt=""></span>`;
+      drop.classList.add('is-busy');
+      pick.classList.add('is-disabled');
+      try {
+        const saved = onSaved(await API.uploadPhoto(me.id, file));
+        show(saved.photoUrl);
+        UI.toast('Photo mise à jour.');
+      } catch (e) {
+        show(box.querySelector('#photo-url').value);
+        UI.toast(e.message, 'error');
+      } finally {
+        URL.revokeObjectURL(local);
+        drop.classList.remove('is-busy');
+        pick.classList.remove('is-disabled');
+        input.value = '';
+      }
+    }
+
+    input.addEventListener('change', () => send(input.files[0]));
+    drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('is-over'); });
+    drop.addEventListener('dragleave', () => drop.classList.remove('is-over'));
+    drop.addEventListener('drop', (e) => {
+      e.preventDefault();
+      drop.classList.remove('is-over');
+      send(e.dataTransfer.files[0]);
+    });
+    remove.addEventListener('click', () => UI.busy(remove, async () => {
+      await API.removePhoto(me.id);
+      show(null);
+      UI.toast('Photo retirée.');
+    }));
   }
 
   function setAvatar(photoUrl) {
@@ -265,13 +339,16 @@
     const portfolio = await API.portfolio(me.id);
     const p = portfolio || { title: 'Portfolio de ' + me.prenom, publicSlug: slugOf(me.prenom + ' ' + me.nom), showProfile: true, showSkills: true, showCertificates: true };
     const check = (name, label) => `<label class="us-check"><input type="checkbox" name="${name}" ${p[name] ? 'checked' : ''}> ${label}</label>`;
-    const link = new URL('portfolio.html?slug=' + encodeURIComponent(p.publicSlug), location.href).href;
     box.innerHTML = `
-      ${title('Mon portfolio', 'Une page à partager avec les autres membres d\'Evolio.')}
+      ${title('Mon portfolio', 'Un CV en PDF à télécharger et à partager.')}
       ${portfolio ? `
-        <div class="us-share">
-          <a class="us-link" href="${esc(link)}">${esc(link)}</a>
-          <button class="btn btn-light" type="button" id="copy"><i class="fa-solid fa-copy" aria-hidden="true"></i> Copier le lien</button>
+        <div class="us-share us-pdf">
+          <span class="us-pdf-ico" aria-hidden="true"><i class="fa-solid fa-file-lines"></i></span>
+          <div class="us-pdf-text">
+            <strong>Votre portfolio en PDF</strong>
+            <small>Profil, compétences et certificats, selon les cases cochées plus bas. Pensez à enregistrer avant de télécharger.</small>
+          </div>
+          <button class="btn btn-primary" type="button" id="pdf"><i class="fa-solid fa-download" aria-hidden="true"></i> Télécharger le PDF</button>
         </div>` : ''}
       <form class="us-form">
         ${field('title', 'Titre', p.title, 'required maxlength="150"')}
@@ -295,9 +372,10 @@
       UI.toast('Portfolio enregistré.');
       await refresh(renderPortfolio, box);
     });
-    box.querySelector('#copy')?.addEventListener('click', async () => {
-      try { await navigator.clipboard.writeText(link); UI.toast('Lien copié.'); } catch (e) { UI.toast('Copie impossible : sélectionnez le lien.', 'error'); }
-    });
+    box.querySelector('#pdf')?.addEventListener('click', (e) => UI.busy(e.currentTarget, async () => {
+      await window.EvolioPortfolioPdf.download(me, portfolio);
+      UI.toast('PDF téléchargé.');
+    }));
     box.querySelector('#remove')?.addEventListener('click', async (e) => {
       const button = e.currentTarget;
       if (!(await UI.ask({ title: 'Supprimer votre portfolio ?', text: 'Le lien partagé ne marchera plus.', confirm: 'Supprimer', danger: true }))) return;

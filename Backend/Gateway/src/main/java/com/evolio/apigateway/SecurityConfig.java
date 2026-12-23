@@ -28,6 +28,8 @@ public class SecurityConfig {
                         .pathMatchers(org.springframework.http.HttpMethod.OPTIONS, "/**").permitAll()
                         // Création de compte depuis le site (UserService)
                         .pathMatchers(org.springframework.http.HttpMethod.POST, "/users/api/users/register").permitAll()
+                        // Photos de profil, affichées par des balises <img> (sans jeton)
+                        .pathMatchers(org.springframework.http.HttpMethod.GET, "/users/api/users/*/photo").permitAll()
                         .anyExchange().authenticated()
                 )
 

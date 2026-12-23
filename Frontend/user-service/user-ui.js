@@ -119,7 +119,7 @@
     [1, 2, 3, 4, 5].map((n) => `<i class="${n <= level ? 'on' : ''}"></i>`).join('')}</span>`;
 
   const avatar = (name, photoUrl) => {
-    const photo = safeUrl(photoUrl);
+    const photo = safeUrl(window.EvolioUser ? window.EvolioUser.photoSrc(photoUrl) : photoUrl);
     const initials = name.split(/\s+/).map((w) => w[0] || '').slice(0, 2).join('').toUpperCase();
     return `<span class="us-avatar" aria-hidden="true">${esc(initials)}${photo ? `<img src="${esc(photo)}" alt="" referrerpolicy="no-referrer">` : ''}</span>`;
   };
