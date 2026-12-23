@@ -1,6 +1,8 @@
 
 package tn.esprit.userservice.Controllers;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
@@ -18,6 +20,7 @@ public class ProfileController {
 
     private final ProfileService profileService;
 
+    @PreAuthorize("@access.isUser(#userId)")
     @PostMapping
     public ProfileDTO createProfile(
             @PathVariable UUID userId,
@@ -32,6 +35,7 @@ public class ProfileController {
         return profileService.getProfileByUserId(userId);
     }
 
+    @PreAuthorize("@access.isUser(#userId)")
     @PutMapping
     public ProfileDTO updateProfile(
             @PathVariable UUID userId,

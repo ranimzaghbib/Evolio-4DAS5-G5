@@ -61,8 +61,9 @@
     removeSkill: (skillId) => request('/skills/' + id(skillId), 'DELETE'),
 
     endorsements: (skillId) => request('/skills/' + id(skillId) + '/endorsements'),
-    endorse: (skillId, userId, comment) => request('/skills/' + id(skillId) + '/endorsements?endorsedByUserId=' + id(userId), 'POST', { comment }),
-    removeEndorsement: (endorsementId, userId) => request('/endorsements/' + id(endorsementId) + '?endorsedByUserId=' + id(userId), 'DELETE'),
+    /* l'auteur est la personne connectée (lu dans le jeton par le serveur) */
+    endorse: (skillId, comment) => request('/skills/' + id(skillId) + '/endorsements', 'POST', { comment }),
+    removeEndorsement: (endorsementId) => request('/endorsements/' + id(endorsementId), 'DELETE'),
 
     certificates: (userId) => request('/certificates/user/' + id(userId)),
     saveCertificate: (userId, data, certificateId) => certificateId ? request('/certificates/' + id(certificateId), 'PUT', data) : request('/certificates/user/' + id(userId), 'POST', data),

@@ -43,6 +43,11 @@ public class SecurityConfig {
                                 "/v3/api-docs/**"
                         ).permitAll()
 
+                        // Création de compte depuis le site : publique
+                        .requestMatchers(
+                                HttpMethod.POST, "/api/users/register"
+                        ).permitAll()
+
                         // Consulter tous les utilisateurs : ADMIN uniquement
                         .requestMatchers(
                                 HttpMethod.GET, "/api/users"

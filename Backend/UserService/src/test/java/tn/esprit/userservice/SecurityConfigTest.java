@@ -20,9 +20,13 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import tn.esprit.userservice.Controllers.RegistrationController;
 import tn.esprit.userservice.Controllers.UserController;
 import tn.esprit.userservice.Exceptions.AccountDisabledException;
+import tn.esprit.userservice.Exceptions.ConflictException;
+import tn.esprit.userservice.Security.AccessGuard;
 import tn.esprit.userservice.Service.CurrentUserService;
+import tn.esprit.userservice.Service.RegistrationService;
 import tn.esprit.userservice.Service.UserService;
 
 import java.net.InetAddress;
@@ -36,11 +40,13 @@ import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -49,7 +55,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Uses a small local issuer instead of Keycloak, so that real signed tokens go
  * through the real validation (signature, issuer, audience, expiry).
  */
-@WebMvcTest(UserController.class)
+@WebMvcTest({UserController.class, RegistrationController.class})
 @Import({SecurityConfig.class, SecurityErrorHandler.class})
 class SecurityConfigTest {
 
@@ -65,6 +71,16 @@ class SecurityConfigTest {
 
     @MockitoBean
     private CurrentUserService currentUserService;
+
+    @MockitoBean
+    private RegistrationService registrationService;
+
+    // Ownership rules are tested in AccessRulesTest
+    @MockitoBean(name = "access")
+    private AccessGuard access;
+
+    private static final String NEW_ACCOUNT = """
+            {"firstName":"Ranim","lastName":"Ben Ali","email":"ranim@example.com","password":"secret123"}""";
 
     @DynamicPropertySource
     static void issuer(DynamicPropertyRegistry registry) {
@@ -108,6 +124,7 @@ class SecurityConfigTest {
     @Test
     void studentCanUseAuthenticatedRoutes() throws Exception {
         UUID id = UUID.randomUUID();
+        when(access.isUser(id)).thenReturn(true);
 
         mvc.perform(get("/api/users/" + id)
                         .header("Authorization", token("STUDENT")))
@@ -173,6 +190,45 @@ class SecurityConfigTest {
     @Test
     void wrongSignatureIsRejected() throws Exception {
         assertRejected(token(ISSUER, "UserService", 300, newKey(), "ADMIN"));
+    }
+
+    @Test
+    void registerDoesNotRequireLogin() throws Exception {
+        mvc.perform(post("/api/users/register")
+                        .contentType("application/json").content(NEW_ACCOUNT))
+                .andExpect(status().isCreated());
+
+        verify(registrationService).register(argThat(dto ->
+                dto.email().equals("ranim@example.com") && dto.firstName().equals("Ranim")));
+    }
+
+    @Test
+    void registerValidatesTheFields() throws Exception {
+        mvc.perform(post("/api/users/register").contentType("application/json")
+                        .content("{\"firstName\":\"\",\"lastName\":\"A\",\"email\":\"bad\",\"password\":\"short\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.details.firstName").isNotEmpty())
+                .andExpect(jsonPath("$.details.email").isNotEmpty())
+                .andExpect(jsonPath("$.details.password").isNotEmpty());
+
+        verifyNoInteractions(registrationService);
+    }
+
+    @Test
+    void registerWithAUsedEmailReturns409() throws Exception {
+        doThrow(new ConflictException("Email already used by another account"))
+                .when(registrationService).register(any());
+
+        mvc.perform(post("/api/users/register")
+                        .contentType("application/json").content(NEW_ACCOUNT))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("Email already used by another account"));
+    }
+
+    @Test
+    void otherPostsStillNeedAdmin() throws Exception {
+        mvc.perform(post("/api/users").contentType("application/json").content("{}"))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test

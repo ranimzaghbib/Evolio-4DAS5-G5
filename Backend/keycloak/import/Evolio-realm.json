@@ -13,12 +13,23 @@
   "passwordPolicy": "length(8)",
   "roles": {
     "realm": [
-      { "name": "STUDENT", "description": "Apprenant (default role)" },
-      { "name": "TEACHER", "description": "Formateur" },
-      { "name": "ADMIN", "description": "Administrateur de la plateforme" }
+      {
+        "name": "STUDENT",
+        "description": "Apprenant (default role)"
+      },
+      {
+        "name": "TEACHER",
+        "description": "Formateur"
+      },
+      {
+        "name": "ADMIN",
+        "description": "Administrateur de la plateforme"
+      }
     ]
   },
-  "defaultRoles": ["STUDENT"],
+  "defaultRoles": [
+    "STUDENT"
+  ],
   "clients": [
     {
       "clientId": "evolio-frontend",
@@ -28,7 +39,7 @@
       "publicClient": true,
       "standardFlowEnabled": true,
       "implicitFlowEnabled": false,
-      "directAccessGrantsEnabled": false,
+      "directAccessGrantsEnabled": true,
       "serviceAccountsEnabled": false,
       "redirectUris": [
         "http://localhost:8081/swagger-ui/*",
@@ -38,7 +49,9 @@
         "http://localhost:63342/*",
         "http://127.0.0.1:5500/*"
       ],
-      "webOrigins": ["+"],
+      "webOrigins": [
+        "+"
+      ],
       "attributes": {
         "pkce.code.challenge.method": "S256",
         "post.logout.redirect.uris": "+"
@@ -56,6 +69,40 @@
           }
         }
       ]
+    },
+    {
+      "clientId": "evolio-registration",
+      "name": "Evolio registration (UserService)",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "${KEYCLOAK_REGISTRATION_SECRET:evolio-dev-registration-secret}",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "defaultClientScopes": [
+        "web-origins",
+        "service_account",
+        "acr",
+        "profile",
+        "roles",
+        "basic",
+        "email",
+        "kc-admin-api"
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "service-account-evolio-registration",
+      "enabled": true,
+      "serviceAccountClientId": "evolio-registration",
+      "clientRoles": {
+        "realm-management": [
+          "manage-users"
+        ]
+      }
     }
   ]
 }

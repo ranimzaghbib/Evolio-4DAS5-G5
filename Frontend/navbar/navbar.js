@@ -95,11 +95,11 @@
         button.disabled = true;
         try {
           await authLoaded;
-          await window.EvolioAuth.login(url('user-service/index.html'));
+          await window.EvolioAuth.login(url('user-service/index.html')); // ouvre la fenêtre de connexion
         } catch (e) {
           alert(e.message);
-          button.disabled = false;
         }
+        button.disabled = false;
       });
 
       try {
