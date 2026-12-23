@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mon espace — Evolio</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+  <link rel="stylesheet" href="../shared/base.css">
+  <link rel="stylesheet" href="../navbar/navbar.css">
+  <link rel="stylesheet" href="../footer/footer.css">
+  <link rel="stylesheet" href="user.css">
+
+  <script src="../shared/reveal.js"></script>
+  <script src="../shared/demo-courses.js"></script>
+  <script src="../shared/courses-api.js"></script>
+  <script src="../shared/auth.js"></script>
+  <script src="../navbar/navbar.js"></script>
+  <script src="../footer/footer.js"></script>
+  <script src="user-api.js"></script>
+  <script src="user-ui.js"></script>
+</head>
+<body>
+
+<div class="container">
+  <evolio-navbar></evolio-navbar>
+
+  <!-- Rempli par user.js. L'onglet est dans l'adresse : ?onglet=competences -->
+  <main id="app" class="us-main"></main>
+
+  <evolio-footer></evolio-footer>
+</div>
+
+<script src="learning-quiz.js"></script>
+<script src="user.js"></script>
+</body>
+</html>
