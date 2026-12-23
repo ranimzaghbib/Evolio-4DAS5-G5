@@ -26,6 +26,8 @@ public class SecurityConfig {
                 .authorizeExchange(exchange -> exchange
                         .pathMatchers("/eureka/**", "/actuator/health").permitAll()
                         .pathMatchers(org.springframework.http.HttpMethod.OPTIONS, "/**").permitAll()
+                        // Création de compte depuis le site (UserService)
+                        .pathMatchers(org.springframework.http.HttpMethod.POST, "/users/api/users/register").permitAll()
                         .anyExchange().authenticated()
                 )
 

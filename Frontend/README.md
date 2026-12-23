@@ -28,9 +28,15 @@ pages fall back to example courses from `shared/demo-courses.js` and show a
 Start MySQL, Keycloak (9090), Eureka (8761), UserService (8081) and the
 Gateway (8090).
 
-- `shared/auth.js` handles login with Keycloak. The navbar loads it on every
-  page. Useful calls: `EvolioAuth.login()`, `EvolioAuth.user()`,
-  `await EvolioAuth.token()`.
+- `shared/auth.js` handles login and sign-up. The navbar loads it on every
+  page. "Connexion" and "Créer un compte" open an Evolio window
+  (`shared/login.css`), never the Keycloak page:
+  - login: email and password go to Keycloak's token endpoint;
+  - sign-up: `POST /users/api/users/register` (Gateway → UserService), which
+    creates the account in Keycloak, then logs the user in.
+  Useful calls: `EvolioAuth.login()`, `EvolioAuth.register()`,
+  `EvolioAuth.user()`, `await EvolioAuth.token()`.
+- Keycloak needs a one-time setup for this (see `Backend/keycloak/README.md`).
 - `user-service/user-api.js` calls UserService through the Gateway.
 - The user is created in the database on the first visit to "Mon espace".
 

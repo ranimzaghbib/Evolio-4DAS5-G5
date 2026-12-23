@@ -12,6 +12,8 @@ services:
       # Must match issuer-uri in the services: http://localhost:9090/realms/Evolio
       KC_HOSTNAME: http://localhost:9090
       KC_HEALTH_ENABLED: "true"
+      # Secret of the evolio-registration client in the realm file
+      KEYCLOAK_REGISTRATION_SECRET: ${KEYCLOAK_REGISTRATION_SECRET:-evolio-dev-registration-secret}
     ports:
       - "127.0.0.1:9090:8080"
     volumes:

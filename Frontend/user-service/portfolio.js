@@ -76,13 +76,13 @@
       });
       if (!answer) return;
       UI.busy(b, async () => {
-        await API.endorse(b.dataset.endorse, me.id, answer.comment.trim() || null);
+        await API.endorse(b.dataset.endorse, answer.comment.trim() || null);
         UI.toast('Merci pour votre recommandation !');
         await drawSkills();
       });
     }));
     box.querySelectorAll('[data-undo]').forEach((b) => b.addEventListener('click', () => UI.busy(b, async () => {
-      await API.removeEndorsement(b.dataset.undo, me.id);
+      await API.removeEndorsement(b.dataset.undo);
       UI.toast('Recommandation retirée.');
       await drawSkills();
     })));

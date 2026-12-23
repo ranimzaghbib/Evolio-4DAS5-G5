@@ -1,6 +1,9 @@
 
 package tn.esprit.userservice.Repositories;
 
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
 import tn.esprit.userservice.Entities.PublicPortfolio;
 import org.springframework.data.jpa.repository.JpaRepository;
 
@@ -17,4 +20,7 @@ public interface PublicPortfolioRepository
     boolean existsByUserId(UUID userId);
 
     boolean existsByPublicSlug(String publicSlug);
+
+    @Query("select x.user.id from PublicPortfolio x where x.id = :id")
+    Optional<UUID> findOwnerId(@Param("id") UUID id);
 }

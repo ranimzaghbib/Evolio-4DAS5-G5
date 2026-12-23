@@ -44,6 +44,9 @@ public class CurrentUserServiceImpl implements CurrentUserService {
         user.setEmail(requiredClaim(jwt, "email"));
         user.setPrenom(requiredClaim(jwt, "given_name"));
         user.setNom(requiredClaim(jwt, "family_name"));
+        user.setEmailVerified(
+                Boolean.TRUE.equals(jwt.getClaimAsBoolean("email_verified"))
+        );
 
         try {
             return userRepository.saveAndFlush(user);

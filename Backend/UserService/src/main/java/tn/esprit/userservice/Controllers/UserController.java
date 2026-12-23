@@ -42,6 +42,7 @@ public class UserController {
         return currentUserService.getOrCreate(jwt);
     }
 
+    @PreAuthorize("@access.isUser(#id)")
     @GetMapping("/{id}")
     public UserResponseDTO getUserById(@PathVariable UUID id) {
 
@@ -61,6 +62,7 @@ public class UserController {
         return userService.getAllUsers();
     }
 
+    @PreAuthorize("@access.isUser(#id)")
     @PutMapping("/{id}")
     public UserResponseDTO updateUser(
             @PathVariable UUID id,
