@@ -36,6 +36,7 @@
       const onCourses = location.pathname.includes('/course-service/');
       const onQuiz = location.pathname.includes('/quiz-service/');
       const onCommunity = location.pathname.includes('/community-service/');
+      const onEnrollment = location.pathname.includes('/enrollment-service/');
 
       this.innerHTML = `
         <nav class="evn" aria-label="Navigation principale">
@@ -123,6 +124,15 @@
 
               <i class="fa-solid fa-store"></i>
               Marketplace
+
+            </a>
+
+            <!-- MES INSCRIPTIONS -->
+            <a class="evn-link ${onEnrollment ? 'is-active' : ''}"
+               href="${url('enrollment-service/index.html')}">
+
+              <i class="fa-solid fa-graduation-cap"></i>
+              Mes inscriptions
 
             </a>
 
