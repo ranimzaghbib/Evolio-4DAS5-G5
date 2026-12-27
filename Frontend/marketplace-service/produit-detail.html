@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Détail Produit — Evolio</title>
+  
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  
+  <!-- Styles -->
+  <link rel="stylesheet" href="../shared/base.css">
+  <link rel="stylesheet" href="../navbar/navbar.css">
+  <link rel="stylesheet" href="../footer/footer.css">
+  <link rel="stylesheet" href="marketplace.css">
+  <link rel="stylesheet" href="produit-detail.css">
+</head>
+<body>
+  
+  <!-- Navbar -->
+  <evolio-navbar></evolio-navbar>
+  
+  <!-- Product Detail -->
+  <section class="product-detail-section">
+    <div class="container">
+      <a href="index.html" class="back-link">
+        <i class="fa-solid fa-arrow-left"></i>
+        Retour à la marketplace
+      </a>
+      
+      <div id="productDetail" class="product-detail">
+        <!-- Loading skeleton -->
+        <div class="detail-skeleton">
+          <div class="skeleton-image"></div>
+          <div class="skeleton-content">
+            <div class="skeleton-line"></div>
+            <div class="skeleton-line"></div>
+            <div class="skeleton-line short"></div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Avis section -->
+      <div id="avisSection" class="avis-section" style="display: none;">
+        <h2 class="section-title">
+          <i class="fa-solid fa-star"></i>
+          Avis des utilisateurs
+        </h2>
+        
+        <div id="avisList" class="avis-list">
+          <!-- Rempli dynamiquement -->
+        </div>
+        
+        <div id="avisEmpty" class="avis-empty" style="display: none;">
+          <i class="fa-regular fa-comment"></i>
+          <p>Aucun avis pour ce produit.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+  
+  <!-- Footer -->
+  <evolio-footer></evolio-footer>
+  
+  <!-- Scripts -->
+  <script src="../shared/reveal.js"></script>
+  <script src="../navbar/navbar.js"></script>
+  <script src="../footer/footer.js"></script>
+  <script src="produit-detail.js"></script>
+</body>
+</html>

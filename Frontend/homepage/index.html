@@ -18,6 +18,7 @@
   <script src="../shared/reveal.js"></script>
   <script src="../shared/demo-courses.js"></script>
   <script src="../shared/courses-api.js"></script>
+  <script src="../shared/auth.js"></script>
   <script src="../navbar/navbar.js"></script>
   <script src="../footer/footer.js"></script>
 </head>
@@ -174,7 +175,7 @@
       <div class="cta reveal">
         <h2>Your potential has no limits.</h2>
         <p>Le prochain chapitre de votre évolution commence aujourd'hui. Prêt à sauter le pas ?</p>
-        <a href="../course-service/index.html" class="btn">
+        <a href="../course-service/index.html" class="btn" id="cta-start">
           Start your journey <i class="fa-solid fa-arrow-right"></i>
         </a>
       </div>
@@ -182,6 +183,26 @@
   </main>
 
   <evolio-footer></evolio-footer>
+
+  <script>
+    /* "Start your journey" : connecté → page des cours ; sinon → fenêtre d'inscription */
+    document.getElementById('cta-start').addEventListener('click', async (e) => {
+      const link = e.currentTarget;
+      if (!location.protocol.startsWith('http')) return; // ouvert en fichier : simple lien
+      e.preventDefault();
+      if (link.getAttribute('aria-busy') === 'true') return;
+      link.setAttribute('aria-busy', 'true');
+      let connected = false;
+      try {
+        connected = window.EvolioAuth.mayBeConnected() && await window.EvolioAuth.ready();
+      } catch (err) { /* Keycloak injoignable : on propose quand même la connexion */ }
+      link.removeAttribute('aria-busy');
+      if (connected) return location.assign(link.href);
+      window.EvolioAuth.register(link.href, {
+        notice: 'Vous devez être connecté pour commencer votre parcours. Créez votre compte gratuit, ou connectez-vous si vous en avez déjà un.'
+      });
+    });
+  </script>
 
 </div>
 

@@ -1,0 +1,373 @@
+/* ==========================================================
+   Détail Produit — Styles
+   ========================================================== */
+
+.product-detail-section {
+  padding: 60px 0 100px;
+  min-height: 70vh;
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 14px;
+  margin-bottom: 36px;
+  transition: all .25s var(--ease);
+}
+
+.back-link:hover {
+  color: var(--teal);
+  gap: 14px;
+}
+
+/* LAYOUT PRODUIT */
+.product-detail {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr;
+  gap: 50px;
+  background: white;
+  padding: 40px;
+  border-radius: 28px;
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+}
+
+.detail-image-wrapper {
+  position: relative;
+  border-radius: 20px;
+  overflow: hidden;
+  background: linear-gradient(135deg, var(--mint) 0%, var(--lavender) 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 420px;
+}
+
+.detail-image-wrapper img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.detail-image-wrapper i {
+  font-size: 120px;
+  color: var(--teal);
+  opacity: 0.2;
+}
+
+.detail-badge {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  padding: 8px 18px;
+  border-radius: 24px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .6px;
+  text-transform: uppercase;
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+}
+
+.detail-status {
+  position: absolute;
+  top: 20px;
+  left: 20px;
+  padding: 8px 16px;
+  border-radius: 22px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .5px;
+  text-transform: uppercase;
+  backdrop-filter: blur(12px);
+}
+
+.detail-content {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.detail-header h1 {
+  font: 800 clamp(28px, 4vw, 40px)/1.15 'Manrope', sans-serif;
+  letter-spacing: -1.5px;
+  color: var(--ink);
+  margin-bottom: 14px;
+}
+
+.detail-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.meta-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.meta-item i {
+  color: var(--teal);
+}
+
+.detail-description {
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.9;
+  padding: 24px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.detail-price-section {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 28px 0;
+}
+
+.detail-price {
+  font: 800 48px 'Manrope', sans-serif;
+  color: var(--teal);
+  letter-spacing: -2px;
+}
+
+.detail-price small {
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--muted);
+  margin-left: 4px;
+}
+
+.detail-actions {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.btn-add-cart {
+  padding: 18px 36px;
+  border-radius: 16px;
+  background: var(--teal);
+  color: white;
+  font-weight: 800;
+  font-size: 15px;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  transition: all .3s var(--ease);
+  box-shadow: 0 10px 25px rgba(16, 128, 114, 0.25);
+}
+
+.btn-add-cart:hover {
+  background: var(--teal-dark);
+  transform: translateY(-3px);
+  box-shadow: 0 15px 35px rgba(16, 128, 114, 0.35);
+}
+
+.btn-add-cart:disabled {
+  background: var(--muted);
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.btn-add-cart.in-cart {
+  background: var(--lime);
+  color: var(--ink);
+}
+
+.btn-add-cart.in-cart:hover {
+  background: var(--lime-hover);
+}
+
+.detail-stock {
+  padding: 16px 20px;
+  border-radius: 14px;
+  font-size: 13px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.stock-disponible {
+  background: var(--mint);
+  color: var(--teal-dark);
+}
+
+.stock-rupture {
+  background: var(--coral-soft);
+  color: var(--coral-ink);
+}
+
+/* SKELETON */
+.detail-skeleton {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr;
+  gap: 50px;
+}
+
+.skeleton-image {
+  height: 420px;
+  border-radius: 20px;
+  background: linear-gradient(
+    90deg,
+    #f1f6f3 25%,
+    #e7f0eb 50%,
+    #f1f6f3 75%
+  );
+  background-size: 200% 100%;
+  animation: skeleton-load 1.4s ease-in-out infinite;
+}
+
+.skeleton-content {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.skeleton-line {
+  height: 24px;
+  border-radius: 8px;
+  background: linear-gradient(
+    90deg,
+    #f1f6f3 25%,
+    #e7f0eb 50%,
+    #f1f6f3 75%
+  );
+  background-size: 200% 100%;
+  animation: skeleton-load 1.4s ease-in-out infinite;
+}
+
+.skeleton-line.short {
+  width: 60%;
+}
+
+/* AVIS SECTION */
+.avis-section {
+  margin-top: 60px;
+  padding: 40px;
+  background: white;
+  border-radius: 28px;
+  border: 1px solid var(--line);
+}
+
+.section-title {
+  font: 800 28px 'Manrope', sans-serif;
+  letter-spacing: -1px;
+  color: var(--ink);
+  margin-bottom: 32px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.section-title i {
+  color: #f59e0b;
+}
+
+.avis-list {
+  display: grid;
+  gap: 20px;
+}
+
+.avis-card {
+  padding: 24px;
+  border-radius: 18px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  transition: all .25s var(--ease);
+}
+
+.avis-card:hover {
+  transform: translateX(4px);
+  box-shadow: 0 8px 20px rgba(20, 75, 65, 0.06);
+}
+
+.avis-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.avis-user {
+  font-weight: 800;
+  font-size: 15px;
+  color: var(--ink);
+}
+
+.avis-rating {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #f59e0b;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.avis-comment {
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.7;
+  margin-bottom: 10px;
+}
+
+.avis-date {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.avis-empty {
+  text-align: center;
+  padding: 60px 20px;
+  color: var(--muted);
+}
+
+.avis-empty i {
+  font-size: 60px;
+  color: var(--line);
+  margin-bottom: 20px;
+}
+
+.avis-empty p {
+  font-size: 15px;
+}
+
+/* RESPONSIVE */
+@media (max-width: 950px) {
+  .product-detail,
+  .detail-skeleton {
+    grid-template-columns: 1fr;
+    gap: 30px;
+    padding: 28px;
+  }
+  
+  .detail-price-section {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 20px;
+  }
+  
+  .detail-actions {
+    width: 100%;
+  }
+  
+  .btn-add-cart {
+    flex: 1;
+    justify-content: center;
+  }
+  
+  .avis-section {
+    padding: 28px;
+  }
+}

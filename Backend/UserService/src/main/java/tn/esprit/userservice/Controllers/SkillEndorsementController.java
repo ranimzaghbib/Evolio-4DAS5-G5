@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.*;
 import tn.esprit.userservice.Dto.SkillEndorsementRequestDTO;
 import tn.esprit.userservice.Dto.SkillEndorsementResponseDTO;
 
+import tn.esprit.userservice.Security.AccessGuard;
 import tn.esprit.userservice.Service.SkillEndorsementService;
 
 import java.util.List;
@@ -21,18 +22,18 @@ import java.util.UUID;
 public class SkillEndorsementController {
 
     private final SkillEndorsementService endorsementService;
+    private final AccessGuard access;
 
-    // Ajouter une recommandation
+    // Ajouter une recommandation : l'auteur est l'utilisateur du jeton
     @PostMapping("/skills/{skillId}/endorsements")
     @ResponseStatus(HttpStatus.CREATED)
     public SkillEndorsementResponseDTO createEndorsement(
             @PathVariable UUID skillId,
-            @RequestParam UUID endorsedByUserId,
             @Valid @RequestBody SkillEndorsementRequestDTO dto) {
 
         return endorsementService.createEndorsement(
                 skillId,
-                endorsedByUserId,
+                access.currentUserId(),
                 dto
         );
     }
@@ -45,16 +46,15 @@ public class SkillEndorsementController {
         return endorsementService.getEndorsementsBySkill(skillId);
     }
 
-    // Supprimer une recommandation
+    // Supprimer une recommandation : seul son auteur (utilisateur du jeton)
     @DeleteMapping("/endorsements/{endorsementId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteEndorsement(
-            @PathVariable UUID endorsementId,
-            @RequestParam UUID endorsedByUserId) {
+            @PathVariable UUID endorsementId) {
 
         endorsementService.deleteEndorsement(
                 endorsementId,
-                endorsedByUserId
+                access.currentUserId()
         );
     }
 }

@@ -27,7 +27,8 @@ public class AiController {
     ) {
 
         ChatResponse response = aiService.askQuestion(
-                request.question()
+                request.question(),
+                request.history()
         );
 
         return ResponseEntity.ok(response);

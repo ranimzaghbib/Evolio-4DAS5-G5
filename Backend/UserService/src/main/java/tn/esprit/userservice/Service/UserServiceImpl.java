@@ -11,6 +11,7 @@ import tn.esprit.userservice.Dto.UserResponseDTO;
 import tn.esprit.userservice.Entities.User;
 
 import tn.esprit.userservice.Mapper.UserMapper;
+import tn.esprit.userservice.Repositories.ProfilePhotoRepository;
 import tn.esprit.userservice.Repositories.UserRepository;
 import tn.esprit.userservice.Service.UserService;
 import tn.esprit.userservice.Exceptions.ConflictException;
@@ -25,6 +26,7 @@ import java.util.UUID;
 public class UserServiceImpl implements UserService {
 
     private final UserRepository userRepository;
+    private final ProfilePhotoRepository photoRepository;
 
     @Override
     public UserResponseDTO createUser(UserRequestDTO dto) {
@@ -107,6 +109,7 @@ public class UserServiceImpl implements UserService {
                         new ResourceNotFoundException("User not found")
                 );
 
+        photoRepository.deleteById(id);
         userRepository.delete(user);
     }
 }

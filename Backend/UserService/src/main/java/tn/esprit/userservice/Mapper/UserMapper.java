@@ -79,7 +79,8 @@ public final class UserMapper {
                 preference.getId(),
                 preference.getLanguePreferee(),
                 preference.getObjectifApprentissage(),
-                preference.getCategoriesPreferees()
+                // Copie : la collection LAZY doit être lue avant la fin de la transaction
+                new java.util.HashSet<>(preference.getCategoriesPreferees())
         );
     }
 

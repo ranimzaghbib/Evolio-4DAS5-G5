@@ -1,6 +1,8 @@
 
 package tn.esprit.userservice.Controllers;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
@@ -21,6 +23,7 @@ public class CertificateController {
 
     private final CertificateService certificateService;
 
+    @PreAuthorize("@access.isUser(#userId)")
     @PostMapping("/user/{userId}")
     @ResponseStatus(HttpStatus.CREATED)
     public CertificateResponseDTO addCertificate(
@@ -37,6 +40,7 @@ public class CertificateController {
         return certificateService.getCertificatesByUser(userId);
     }
 
+    @PreAuthorize("@access.ownsCertificate(#certificateId)")
     @PutMapping("/{certificateId}")
     public CertificateResponseDTO updateCertificate(
             @PathVariable UUID certificateId,
@@ -46,6 +50,7 @@ public class CertificateController {
                 certificateId, certificateDTO);
     }
 
+    @PreAuthorize("@access.ownsCertificate(#certificateId)")
     @DeleteMapping("/{certificateId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteCertificate(

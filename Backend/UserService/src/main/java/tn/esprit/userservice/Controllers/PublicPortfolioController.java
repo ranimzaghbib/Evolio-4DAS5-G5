@@ -1,6 +1,8 @@
 
 package tn.esprit.userservice.Controllers;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
@@ -21,6 +23,7 @@ public class PublicPortfolioController {
     private final PublicPortfolioService portfolioService;
 
     // Create a portfolio
+    @PreAuthorize("@access.isUser(#userId)")
     @PostMapping("/user/{userId}")
     @ResponseStatus(HttpStatus.CREATED)
     public PublicPortfolioResponseDTO createPortfolio(
@@ -31,6 +34,7 @@ public class PublicPortfolioController {
     }
 
     // Get portfolio by user ID
+    @PreAuthorize("@access.isUser(#userId)")
     @GetMapping("/user/{userId}")
     public PublicPortfolioResponseDTO getPortfolioByUser(
             @PathVariable UUID userId) {
@@ -47,6 +51,7 @@ public class PublicPortfolioController {
     }
 
     // Update portfolio
+    @PreAuthorize("@access.ownsPortfolio(#portfolioId)")
     @PutMapping("/{portfolioId}")
     public PublicPortfolioResponseDTO updatePortfolio(
             @PathVariable UUID portfolioId,
@@ -57,6 +62,7 @@ public class PublicPortfolioController {
     }
 
     // Delete portfolio
+    @PreAuthorize("@access.ownsPortfolio(#portfolioId)")
     @DeleteMapping("/{portfolioId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deletePortfolio(

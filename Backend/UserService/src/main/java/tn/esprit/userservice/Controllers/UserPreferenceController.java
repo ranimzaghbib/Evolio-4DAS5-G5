@@ -1,6 +1,8 @@
 
 package tn.esprit.userservice.Controllers;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
@@ -18,6 +20,7 @@ public class UserPreferenceController {
 
     private final UserPreferenceService preferenceService;
 
+    @PreAuthorize("@access.isUser(#userId)")
     @PostMapping
     public UserPreferenceDTO createPreferences(
             @PathVariable UUID userId,
@@ -26,12 +29,14 @@ public class UserPreferenceController {
         return preferenceService.createPreferences(userId, dto);
     }
 
+    @PreAuthorize("@access.isUser(#userId)")
     @GetMapping
     public UserPreferenceDTO getPreferences(@PathVariable UUID userId) {
 
         return preferenceService.getPreferencesByUserId(userId);
     }
 
+    @PreAuthorize("@access.isUser(#userId)")
     @PutMapping
     public UserPreferenceDTO updatePreferences(
             @PathVariable UUID userId,

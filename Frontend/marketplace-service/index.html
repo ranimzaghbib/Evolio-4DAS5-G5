@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Marketplace — Evolio</title>
+  
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  
+  <!-- Styles -->
+  <link rel="stylesheet" href="../shared/base.css">
+  <link rel="stylesheet" href="../navbar/navbar.css">
+  <link rel="stylesheet" href="../footer/footer.css">
+  <link rel="stylesheet" href="marketplace.css">
+</head>
+<body>
+  
+  <!-- Navbar -->
+  <evolio-navbar></evolio-navbar>
+  
+  <!-- Hero Section -->
+  <section class="marketplace-hero">
+    <div class="container">
+      <div class="hero-layout">
+        <div class="hero-content">
+          <h1>Ressources pédagogiques <span>premium</span></h1>
+          <p class="hero-description">Découvrez notre sélection de livres, résumés, corrigés et séries d'exercices pour accélérer votre progression.</p>
+          
+          <!-- Stats intégrées au hero -->
+          <div class="hero-stats">
+            <div class="stat-item">
+              <div class="stat-number" id="totalProducts">0</div>
+              <div class="stat-label">Ressources</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-number">100%</div>
+              <div class="stat-label">Gratuit</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-number">+500</div>
+              <div class="stat-label">Utilisateurs</div>
+            </div>
+          </div>
+        </div>
+        
+        <div class="hero-visual">
+          <div class="visual-cards">
+            <div class="floating-card card-1">
+              <i class="fa-solid fa-book" style="color: #10b981;"></i>
+              <span>Livres</span>
+            </div>
+            <div class="floating-card card-2">
+              <i class="fa-solid fa-file-lines" style="color: #3b82f6;"></i>
+              <span>Résumés</span>
+            </div>
+            <div class="floating-card card-3">
+              <i class="fa-solid fa-check-circle" style="color: #8b5cf6;"></i>
+              <span>Corrigés</span>
+            </div>
+            <div class="floating-card card-4">
+              <i class="fa-solid fa-list-ol" style="color: #ea580c;"></i>
+              <span>Séries</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+  
+  <!-- Filtres Section -->
+  <section class="filters-section">
+    <div class="container">
+      <div class="filters-wrapper reveal">
+        <div class="filters-header">
+          <h2><i class="fa-solid fa-sliders"></i> Affiner votre recherche</h2>
+        </div>
+        
+        <div class="filters">
+          <div class="filter-group">
+            <label><i class="fa-solid fa-layer-group"></i> Catégorie</label>
+            <select id="filterType">
+              <option value="" selected>Tous les types</option>
+              <option value="LIVRE">📚 Livres</option>
+              <option value="RESUME">📝 Résumés</option>
+              <option value="CORRIGE">✅ Corrigés</option>
+              <option value="SERIE">📊 Séries d'exercices</option>
+            </select>
+          </div>
+          
+          <div class="filter-group search-group">
+            <label><i class="fa-solid fa-magnifying-glass"></i> Recherche</label>
+            <input type="text" id="searchInput" placeholder="Rechercher un produit...">
+            <button class="search-btn" type="button"><i class="fa-solid fa-search"></i></button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+  
+  <!-- Products Grid -->
+  <section class="products-section">
+    <div class="container">
+      <div id="productsGrid" class="products-grid">
+        <!-- Skeleton loaders (remplacés dynamiquement) -->
+        <div class="product-skeleton"></div>
+        <div class="product-skeleton"></div>
+        <div class="product-skeleton"></div>
+        <div class="product-skeleton"></div>
+        <div class="product-skeleton"></div>
+        <div class="product-skeleton"></div>
+      </div>
+      
+      <!-- État vide -->
+      <div id="emptyState" class="empty-state" style="display: none;">
+        <i class="fa-solid fa-box-open"></i>
+        <h3>Aucun produit trouvé</h3>
+        <p>Essayez de modifier vos filtres ou votre recherche.</p>
+      </div>
+    </div>
+  </section>
+  
+  <!-- Panier flottant -->
+  <div id="cartFloat" class="cart-float">
+    <button id="cartBtn" class="cart-btn">
+      <i class="fa-solid fa-shopping-cart"></i>
+      <span id="cartCount" class="cart-count">0</span>
+    </button>
+  </div>
+  
+  <!-- Footer -->
+  <evolio-footer></evolio-footer>
+  
+  <!-- Scripts -->
+  <script src="../shared/reveal.js"></script>
+  <script src="../shared/demo-courses.js"></script>
+  <script src="../shared/courses-api.js"></script>
+  <script src="../navbar/navbar.js"></script>
+  <script src="../footer/footer.js"></script>
+  <script src="marketplace.js"></script>
+</body>
+</html>

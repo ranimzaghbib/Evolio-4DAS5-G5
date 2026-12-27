@@ -1,6 +1,8 @@
 
 package tn.esprit.userservice.Controllers;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
@@ -22,6 +24,7 @@ public class SkillController {
     private final SkillService skillService;
 
     // Ajouter une compétence à un utilisateur
+    @PreAuthorize("@access.isUser(#userId)")
     @PostMapping("/user/{userId}")
     @ResponseStatus(HttpStatus.CREATED)
     public SkillResponseDTO addSkill(
@@ -40,6 +43,7 @@ public class SkillController {
     }
 
     // Modifier une compétence
+    @PreAuthorize("@access.ownsSkill(#skillId)")
     @PutMapping("/{skillId}")
     public SkillResponseDTO updateSkill(
             @PathVariable UUID skillId,
@@ -49,6 +53,7 @@ public class SkillController {
     }
 
     // Supprimer une compétence
+    @PreAuthorize("@access.ownsSkill(#skillId)")
     @DeleteMapping("/{skillId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteSkill(@PathVariable UUID skillId) {

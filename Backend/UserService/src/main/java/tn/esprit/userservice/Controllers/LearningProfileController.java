@@ -1,6 +1,8 @@
 
 package tn.esprit.userservice.Controllers;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
@@ -23,6 +25,7 @@ public class LearningProfileController {
     private final LearningProfileService learningProfileService;
 
     // 1. Soumettre le quiz Learning DNA
+    @PreAuthorize("@access.isUser(#userId)")
     @PostMapping("/{userId}/learning-profile")
     @ResponseStatus(HttpStatus.CREATED)
     public LearningProfileResponseDTO submitQuiz(
@@ -33,6 +36,7 @@ public class LearningProfileController {
     }
 
     // 2. Récupérer le dernier profil Learning DNA
+    @PreAuthorize("@access.isUser(#userId)")
     @GetMapping("/{userId}/learning-profile")
     public LearningProfileResponseDTO getLatestProfile(
             @PathVariable UUID userId) {
@@ -41,6 +45,7 @@ public class LearningProfileController {
     }
 
     // 3. Récupérer l'historique des profils
+    @PreAuthorize("@access.isUser(#userId)")
     @GetMapping("/{userId}/learning-profile/history")
     public List<LearningProfileResponseDTO> getProfileHistory(
             @PathVariable UUID userId) {
