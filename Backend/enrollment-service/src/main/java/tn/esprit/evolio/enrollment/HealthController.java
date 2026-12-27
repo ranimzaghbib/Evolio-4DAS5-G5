@@ -1,4 +1,4 @@
-package com.evolio.enrollmentservice;
+package tn.esprit.evolio.enrollment;
 
 import java.util.Map;
 import org.springframework.web.bind.annotation.GetMapping;
