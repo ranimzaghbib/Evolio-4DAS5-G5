@@ -21,7 +21,7 @@ public class EnrollmentResponse {
 
     private UUID id;
     private UUID learnerId;
-    private UUID courseId;
+    private String courseId;
     private String courseTitle;
     private EnrollmentStatus status;
     private LocalDateTime enrolledAt;
@@ -37,7 +37,7 @@ public class EnrollmentResponse {
     public EnrollmentResponse() {
     }
 
-    public EnrollmentResponse(UUID id, UUID learnerId, UUID courseId,
+    public EnrollmentResponse(UUID id, UUID learnerId, String courseId,
                                String courseTitle, EnrollmentStatus status,
                                LocalDateTime enrolledAt, LocalDateTime completedAt,
                                LocalDateTime cancelledAt, Integer completionPercentage,
@@ -74,11 +74,11 @@ public class EnrollmentResponse {
         this.learnerId = learnerId;
     }
 
-    public UUID getCourseId() {
+    public String getCourseId() {
         return courseId;
     }
 
-    public void setCourseId(UUID courseId) {
+    public void setCourseId(String courseId) {
         this.courseId = courseId;
     }
 

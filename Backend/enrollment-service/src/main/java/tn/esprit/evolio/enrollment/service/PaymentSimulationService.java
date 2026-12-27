@@ -41,7 +41,7 @@ public interface PaymentSimulationService {
      * @param couponCode     code du coupon utilisé (nullable)
      * @return résultat de la simulation
      */
-    PaymentSimulationResult simulate(UUID learnerId, UUID courseId,
+    PaymentSimulationResult simulate(UUID learnerId, String courseId,
                                       BigDecimal originalAmount,
                                       BigDecimal discountAmount,
                                       BigDecimal finalAmount,

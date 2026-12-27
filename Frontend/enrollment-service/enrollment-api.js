@@ -12,12 +12,23 @@
   const API_URL = 'http://localhost:8090/enrollments/api';
 
   /* ----------------------------------------------------------
-     Utilitaire de validation UUID (RFC 4122)
+     Utilitaire de validation d'identifiant de cours.
+     Accepte :
+       - UUID RFC 4122  : 8-4-4-4-12 hex (ex. aaaaaaaa-…)
+       - ObjectId MongoDB : 24 caractères hex (ex. 6b3031485f382e7b248c5740)
   ---------------------------------------------------------- */
   function isValidUUID(s) {
-    return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
-      String(s || '')
-    );
+    const v = String(s || '');
+    return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+  }
+
+  function isValidCourseId(s) {
+    const v = String(s || '');
+    // UUID RFC 4122
+    if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v)) return true;
+    // ObjectId MongoDB (24 hex)
+    if (/^[0-9a-f]{24}$/i.test(v)) return true;
+    return false;
   }
 
   /* ----------------------------------------------------------
@@ -159,6 +170,7 @@
   window.EvolioEnrollment = {
     API_URL,
     isValidUUID,
+    isValidCourseId,
     readLearnerId,
     saveLearnerId,
     clearLearnerId,

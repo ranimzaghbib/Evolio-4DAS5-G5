@@ -59,7 +59,7 @@ public interface EnrollmentRepository extends JpaRepository<Enrollment, UUID> {
      */
     Optional<Enrollment> findByLearnerIdAndCourseIdAndStatusIn(
             UUID learnerId,
-            UUID courseId,
+            String courseId,
             List<EnrollmentStatus> statuses
     );
 
@@ -67,18 +67,16 @@ public interface EnrollmentRepository extends JpaRepository<Enrollment, UUID> {
      * Vérifie l'existence d'une inscription pour un couple (learnerId, courseId)
      * dont le statut est dans la liste fournie.
      *
-     * Variante booléenne, plus légère que la méthode précédente
-     * lorsque l'objet Enrollment n'est pas nécessaire.
-     * Utilisé pour la vérification rapide de RG-01.
+     * courseId est String pour accueillir les ObjectIds MongoDB.
      *
      * @param learnerId identifiant de l'apprenant
-     * @param courseId  identifiant du cours
+     * @param courseId  identifiant du cours (String)
      * @param statuses  liste des statuts à inclure dans la vérification
      * @return true si une inscription correspondante existe
      */
     boolean existsByLearnerIdAndCourseIdAndStatusIn(
             UUID learnerId,
-            UUID courseId,
+            String courseId,
             List<EnrollmentStatus> statuses
     );
 }

@@ -83,7 +83,7 @@ class EnrollmentServiceImplTest {
     // -------------------------------------------------------------------------
 
     private static final UUID LEARNER_ID  = UUID.fromString("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
-    private static final UUID COURSE_ID   = UUID.fromString("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
+    private static final String COURSE_ID = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
     private static final UUID ENROLLMENT_ID = UUID.fromString("cccccccc-cccc-cccc-cccc-cccccccccccc");
     private static final BigDecimal PRICE = new BigDecimal("99.99");
     private static final String COUPON_CODE = "PROMO10";

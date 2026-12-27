@@ -7,6 +7,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+// courseId est String pour accueillir les ObjectIds MongoDB (24 hex)
 
 /**
  * Entité centrale du microservice enrollment-service.
@@ -47,10 +48,11 @@ public class Enrollment {
 
     /**
      * Référence externe vers le cours.
-     * UUID simple — pas de relation JPA vers un autre microservice.
+     * String pour accueillir les ObjectIds MongoDB (24 hex) du Course Service.
+     * Colonne VARCHAR(50) en base.
      */
-    @Column(name = "course_id", nullable = false, updatable = false)
-    private UUID courseId;
+    @Column(name = "course_id", nullable = false, updatable = false, length = 50)
+    private String courseId;
 
     /**
      * Snapshot du titre du cours au moment de l'inscription (D-01).
@@ -120,7 +122,7 @@ public class Enrollment {
     protected Enrollment() {
     }
 
-    public Enrollment(UUID learnerId, UUID courseId, String courseTitle,
+    public Enrollment(UUID learnerId, String courseId, String courseTitle,
                       EnrollmentStatus status, LocalDateTime enrolledAt) {
         this.learnerId = learnerId;
         this.courseId = courseId;
@@ -141,7 +143,7 @@ public class Enrollment {
         return learnerId;
     }
 
-    public UUID getCourseId() {
+    public String getCourseId() {
         return courseId;
     }
 

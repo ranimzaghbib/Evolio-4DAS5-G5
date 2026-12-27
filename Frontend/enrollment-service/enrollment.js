@@ -5,7 +5,7 @@
 
    Routage par paramètre URL :
      (aucun)        → Vue A : liste des inscriptions
-     ?courseId=UUID → Vue B : formulaire d'inscription pré-rempli
+     ?courseId=<UUID|ObjectId> → Vue B : formulaire d'inscription pré-rempli
      ?id=UUID       → Vue C : détail d'une inscription
    ========================================================== */
 (function () {
@@ -250,7 +250,7 @@
     }
 
     /* courseId pré-rempli si transmis par l'URL ?courseId= */
-    const hasCourseId = prefilledCourseId && API.isValidUUID(prefilledCourseId);
+    const hasCourseId = prefilledCourseId && (API.isValidUUID(prefilledCourseId) || API.isValidCourseId(prefilledCourseId));
 
     app.innerHTML = `
       <a class="en-back" href="index.html">
@@ -260,52 +260,30 @@
         <h2>S'inscrire à un cours</h2>
         <p>Renseignez l'identifiant du cours et, si vous disposez d'un coupon, son code.</p>
 
-        <!-- Sélection rapide : cours disponibles dans le stub -->
+        <!-- Sélection rapide : cours chargés depuis Course Service -->
         <div class="en-course-picker">
           <span class="en-course-picker-label">Choisir un cours disponible :</span>
-          <div class="en-course-picker-cards">
-            <button type="button" class="en-course-card" id="en-pick-free"
-                    data-uuid="00000000-0000-0000-0000-000000000001">
-              <span class="en-course-card-icon tone-0"><i class="fa-solid fa-graduation-cap"></i></span>
-              <span class="en-course-card-info">
-                <strong>Introduction à la programmation</strong>
-                <span class="en-course-card-price free">Gratuit</span>
-              </span>
-            </button>
-            <button type="button" class="en-course-card" id="en-pick-paid"
-                    data-uuid="00000000-0000-0000-0000-000000000002">
-              <span class="en-course-card-icon tone-1"><i class="fa-solid fa-code"></i></span>
-              <span class="en-course-card-info">
-                <strong>Spring Boot avancé</strong>
-                <span class="en-course-card-price paid">99,99 DT</span>
-              </span>
-            </button>
-            <button type="button" class="en-course-card" id="en-pick-web"
-                    data-uuid="a1b2c3d4-e5f6-4789-8abc-def012345678">
-              <span class="en-course-card-icon tone-2"><i class="fa-solid fa-globe"></i></span>
-              <span class="en-course-card-info">
-                <strong>Développement Web avec Spring Boot</strong>
-                <span class="en-course-card-price paid">150,00 DT</span>
-              </span>
-            </button>
+          <div class="en-course-picker-cards" id="en-picker-cards">
+            <div class="en-skel" style="height:64px;border-radius:12px;"></div>
+            <div class="en-skel" style="height:64px;border-radius:12px;"></div>
           </div>
           <span class="en-hint" style="margin-top:4px;">
-            Ces cours sont disponibles dans la simulation. Vous pouvez aussi saisir un autre UUID ci-dessous.
+            Cliquez sur un cours pour remplir le champ, ou saisissez directement un identifiant ci-dessous.
           </span>
         </div>
 
         <div class="en-form-grid">
           <div class="en-field">
-            <label for="en-course-id">Identifiant du cours (UUID) <span style="color:var(--coral-ink)">*</span></label>
+            <label for="en-course-id">Identifiant du cours <span style="color:var(--coral-ink)">*</span></label>
             <input id="en-course-id" class="en-input" type="text"
-              placeholder="ex. 00000000-0000-0000-0000-000000000002"
+              placeholder="ex. 6b3031485f382e7b248c5740"
               value="${esc(hasCourseId ? prefilledCourseId : '')}"
               ${hasCourseId ? 'readonly' : ''}
               autocomplete="off" spellcheck="false">
             ${hasCourseId
               ? `<span class="en-hint"><i class="fa-solid fa-lock" style="color:var(--teal);"></i>
                    Pré-rempli depuis la fiche cours.</span>`
-              : `<span class="en-hint">Copiez l'UUID du cours depuis la fiche cours.</span>`
+              : `<span class="en-hint">Sélectionnez un cours ci-dessus ou collez son identifiant (ObjectId MongoDB ou UUID).</span>`
             }
           </div>
           <div class="en-field">
@@ -334,17 +312,43 @@
 
     window.EvolioReveal.observe(app);
 
-    /* --- Sélection rapide : cliquer sur une carte remplit le champ UUID --- */
+    /* --- Sélection rapide : charger les vrais cours depuis Course Service --- */
     if (!hasCourseId) {
       const courseInput = document.getElementById('en-course-id');
-      document.querySelectorAll('.en-course-card').forEach((card) => {
-        card.addEventListener('click', () => {
-          courseInput.value = card.dataset.uuid;
-          courseInput.classList.remove('error');
-          /* Surligner la carte sélectionnée */
-          document.querySelectorAll('.en-course-card').forEach((c) => c.classList.remove('is-selected'));
-          card.classList.add('is-selected');
+      const pickerCards = document.getElementById('en-picker-cards');
+      const ICONS_PICKER = ['fa-graduation-cap', 'fa-code', 'fa-globe', 'fa-lightbulb', 'fa-chart-line'];
+
+      window.EvolioCourses.load().then(({ courses, demo }) => {
+        if (!courses.length) {
+          pickerCards.innerHTML = `<span class="en-hint">Aucun cours disponible pour le moment.</span>`;
+          return;
+        }
+        pickerCards.innerHTML = courses.map((c, i) => {
+          const t = i % 3;
+          const icoClass = ICONS_PICKER[i % ICONS_PICKER.length];
+          const isFree = !c.price || parseFloat(c.price) === 0;
+          const priceLabel = isFree
+            ? `<span class="en-course-card-price free">Gratuit</span>`
+            : `<span class="en-course-card-price paid">${parseFloat(c.price).toFixed(2).replace('.', ',')} DT</span>`;
+          return `<button type="button" class="en-course-card" data-uuid="${esc(c.id)}">
+            <span class="en-course-card-icon tone-${t}"><i class="fa-solid ${icoClass}"></i></span>
+            <span class="en-course-card-info">
+              <strong>${esc(c.title)}</strong>
+              ${priceLabel}
+            </span>
+          </button>`;
+        }).join('');
+
+        pickerCards.querySelectorAll('.en-course-card').forEach((card) => {
+          card.addEventListener('click', () => {
+            courseInput.value = card.dataset.uuid;
+            courseInput.classList.remove('error');
+            pickerCards.querySelectorAll('.en-course-card').forEach((c) => c.classList.remove('is-selected'));
+            card.classList.add('is-selected');
+          });
         });
+      }).catch(() => {
+        pickerCards.innerHTML = `<span class="en-hint">Impossible de charger les cours (Course Service indisponible).</span>`;
       });
     }
 
@@ -369,13 +373,13 @@
       const couponCode = document.getElementById('en-coupon').value.trim();
       const btn        = document.getElementById('en-submit');
 
-      /* Validation côté client */
+      /* Validation côté client : UUID RFC 4122 OU ObjectId MongoDB (24 hex) */
       const courseInput = document.getElementById('en-course-id');
-      if (!API.isValidUUID(courseId)) {
+      if (!API.isValidCourseId(courseId)) {
         courseInput.classList.add('error');
         courseInput.focus();
         showMsg(`<i class="fa-solid fa-circle-exclamation"></i>
-          <span>L'identifiant du cours n'est pas un UUID valide.</span>`, 'error');
+          <span>L'identifiant du cours est invalide. Il doit s'agir d'un ObjectId MongoDB (24 caractères hexadécimaux) ou d'un UUID.</span>`, 'error');
         return;
       }
       courseInput.classList.remove('error');

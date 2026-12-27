@@ -65,10 +65,10 @@ public class Payment {
 
     /**
      * Référence externe vers le cours concerné par la tentative.
-     * UUID simple — pas de relation JPA vers un autre microservice.
+     * String pour accueillir les ObjectIds MongoDB. Colonne VARCHAR(50).
      */
-    @Column(name = "course_id", nullable = false, updatable = false)
-    private UUID courseId;
+    @Column(name = "course_id", nullable = false, updatable = false, length = 50)
+    private String courseId;
 
     /**
      * Prix brut du cours au moment de la tentative.
@@ -124,7 +124,7 @@ public class Payment {
     protected Payment() {
     }
 
-    public Payment(Enrollment enrollment, UUID learnerId, UUID courseId,
+    public Payment(Enrollment enrollment, UUID learnerId, String courseId,
                    BigDecimal originalAmount, BigDecimal discountAmount,
                    BigDecimal finalAmount, PaymentStatus status,
                    String couponCode, LocalDateTime simulatedAt) {
@@ -155,7 +155,7 @@ public class Payment {
         return learnerId;
     }
 
-    public UUID getCourseId() {
+    public String getCourseId() {
         return courseId;
     }
 

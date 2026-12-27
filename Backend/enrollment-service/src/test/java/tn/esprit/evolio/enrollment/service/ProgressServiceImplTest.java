@@ -67,7 +67,7 @@ class ProgressServiceImplTest {
     private static final UUID ENROLLMENT_ID = UUID.fromString("cccccccc-cccc-cccc-cccc-cccccccccccc");
     private static final UUID PROGRESS_ID   = UUID.fromString("dddddddd-dddd-dddd-dddd-dddddddddddd");
     private static final UUID LEARNER_ID    = UUID.fromString("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
-    private static final UUID COURSE_ID     = UUID.fromString("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
+    private static final String COURSE_ID = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
     private static final UUID LESSON_ID     = UUID.fromString("eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee");
 
     // =========================================================================

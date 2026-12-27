@@ -17,7 +17,7 @@ import java.util.UUID;
 public class EnrollmentSummaryResponse {
 
     private UUID id;
-    private UUID courseId;
+    private String courseId;
     private String courseTitle;
     private EnrollmentStatus status;
     private Integer completionPercentage;
@@ -29,7 +29,7 @@ public class EnrollmentSummaryResponse {
     public EnrollmentSummaryResponse() {
     }
 
-    public EnrollmentSummaryResponse(UUID id, UUID courseId, String courseTitle,
+    public EnrollmentSummaryResponse(UUID id, String courseId, String courseTitle,
                                       EnrollmentStatus status,
                                       Integer completionPercentage) {
         this.id = id;
@@ -51,11 +51,11 @@ public class EnrollmentSummaryResponse {
         this.id = id;
     }
 
-    public UUID getCourseId() {
+    public String getCourseId() {
         return courseId;
     }
 
-    public void setCourseId(UUID courseId) {
+    public void setCourseId(String courseId) {
         this.courseId = courseId;
     }
 

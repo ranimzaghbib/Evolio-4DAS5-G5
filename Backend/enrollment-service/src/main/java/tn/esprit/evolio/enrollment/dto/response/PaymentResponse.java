@@ -19,7 +19,7 @@ public class PaymentResponse {
 
     private UUID id;
     private UUID enrollmentId;
-    private UUID courseId;
+    private String courseId;
     private BigDecimal originalAmount;
     private BigDecimal discountAmount;
     private BigDecimal finalAmount;
@@ -34,7 +34,7 @@ public class PaymentResponse {
     public PaymentResponse() {
     }
 
-    public PaymentResponse(UUID id, UUID enrollmentId, UUID courseId,
+    public PaymentResponse(UUID id, UUID enrollmentId, String courseId,
                             BigDecimal originalAmount, BigDecimal discountAmount,
                             BigDecimal finalAmount, PaymentStatus status,
                             String couponCode, LocalDateTime simulatedAt) {
@@ -69,11 +69,11 @@ public class PaymentResponse {
         this.enrollmentId = enrollmentId;
     }
 
-    public UUID getCourseId() {
+    public String getCourseId() {
         return courseId;
     }
 
-    public void setCourseId(UUID courseId) {
+    public void setCourseId(String courseId) {
         this.courseId = courseId;
     }
 

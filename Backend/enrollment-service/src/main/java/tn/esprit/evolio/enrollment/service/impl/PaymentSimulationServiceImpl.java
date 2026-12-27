@@ -39,7 +39,7 @@ public class PaymentSimulationServiceImpl implements PaymentSimulationService {
     }
 
     @Override
-    public PaymentSimulationResult simulate(UUID learnerId, UUID courseId,
+    public PaymentSimulationResult simulate(UUID learnerId, String courseId,
                                              BigDecimal originalAmount,
                                              BigDecimal discountAmount,
                                              BigDecimal finalAmount,

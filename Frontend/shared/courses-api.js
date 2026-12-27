@@ -6,12 +6,14 @@
   const API_URL = 'http://localhost:8082/api/courses';
   let cache = null;
 
-  /* Catégories (GET /api/categories) : si ça échoue, les cours s'affichent quand même, sans catégorie. */
+  /* Catégories (GET /api/categories) : si ça échoute, les cours s'affichent quand même, sans catégorie. */
   async function loadCategories() {
     try {
       const res = await fetch(API_URL.replace(/\/courses$/, '/categories'));
       if (!res.ok) throw new Error('HTTP ' + res.status);
-      const data = await res.json();
+      const text = await res.text();
+      if (!text) return [];
+      const data = JSON.parse(text);
       return Array.isArray(data) ? data : [];
     } catch (e) {
       return [];
@@ -27,7 +29,10 @@
         const res = await fetch(API_URL, { signal: ctrl.signal });
         clearTimeout(t);
         if (!res.ok) throw new Error('HTTP ' + res.status);
-        const data = await res.json();
+        /* Corps lu en texte puis parsé : évite "Unexpected end of JSON input"
+           quand la réponse est vide ou tronquée. */
+        const text = await res.text();
+        const data = text ? JSON.parse(text) : [];
         const list = (Array.isArray(data) ? data : []).filter((c) => c.status === 'PUBLISHED');
         return { courses: list, categories: await loadCategories(), demo: false };
       } catch (e) {
@@ -35,6 +40,52 @@
       }
     })();
     return cache;
+  }
+
+  /* Invalide le cache : à appeler après création/publication d'un cours
+     pour que la liste reflète immédiatement le catalogue réel. */
+  function resetCache() {
+    cache = null;
+  }
+
+  /* Création d'un cours — POST /api/courses.
+     Corps conforme au CourseRequest du backend :
+     { title, description, price, level, language, instructorId, categoryId, modules }.
+     Retourne l'entité Course créée (id = ObjectId MongoDB sous forme de String). */
+  async function createCourse(payload) {
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const text = await res.text();
+    const body = text ? JSON.parse(text) : null;
+    if (!res.ok) {
+      const err = new Error(
+        (body && (body.message || body.error)) || 'Erreur HTTP ' + res.status
+      );
+      err.httpStatus = res.status;
+      throw err;
+    }
+    return body;
+  }
+
+  /* Publication d'un cours — PATCH /api/courses/{id}/publish.
+     Le backend exige au moins un module. Retourne le cours publié. */
+  async function publishCourse(id) {
+    const res = await fetch(API_URL + '/' + encodeURIComponent(id) + '/publish', {
+      method: 'PATCH',
+    });
+    const text = await res.text();
+    const body = text ? JSON.parse(text) : null;
+    if (!res.ok) {
+      const err = new Error(
+        (body && (body.message || body.error)) || 'Erreur HTTP ' + res.status
+      );
+      err.httpStatus = res.status;
+      throw err;
+    }
+    return body;
   }
 
   const ICONS = {
@@ -45,6 +96,9 @@
   window.EvolioCourses = {
     API_URL,
     load,
+    resetCache,
+    createCourse,
+    publishCourse,
     resourceMeta: (type) => ICONS[type] || ['fa-file', 'Ressource'],
     /* 0, 1, 2 : cycle de couleurs mint / corail / lavande (classes .tone-0..2) */
     tone: (i) => i % 3,

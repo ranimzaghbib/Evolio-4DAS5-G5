@@ -54,7 +54,7 @@ public class FailedPaymentRecorder {
      * @param couponCode     code du coupon utilisé (nullable)
      */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void record(UUID learnerId, UUID courseId,
+    public void record(UUID learnerId, String courseId,
                        BigDecimal originalAmount, BigDecimal discountAmount,
                        BigDecimal finalAmount, String couponCode) {
         Payment failed = new Payment(

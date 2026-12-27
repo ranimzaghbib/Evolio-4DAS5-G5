@@ -3,31 +3,24 @@ package tn.esprit.evolio.enrollment.client;
 import tn.esprit.evolio.enrollment.client.dto.CourseInfo;
 import tn.esprit.evolio.enrollment.exception.CourseNotFoundException;
 
-import java.util.UUID;
-
 /**
  * Abstraction de l'accès aux informations d'un cours.
  *
- * EnrollmentService dépend de cette interface, jamais d'une implémentation
- * concrète, conformément au principe d'inversion de dépendance.
+ * courseId est un String pour accueillir les IDs MongoDB (24 hex)
+ * aussi bien que les UUID stub utilisés dans les tests isolés.
  *
- * Implémentations prévues :
- *   - StubCourseClient : implémentation en mémoire pour le développement
- *     et les tests isolés (D-04).
- *   - FeignCourseClient : implémentation HTTP branchée ultérieurement
- *     lors de l'intégration avec le Course Service réel.
- *
- * Le remplacement d'une implémentation par l'autre ne nécessite aucune
- * modification du code métier.
+ * Implémentations :
+ *   - FeignCourseClient (@Primary) : appel HTTP réel vers Course Service via Eureka.
+ *   - StubCourseClient  : données en mémoire pour les tests unitaires isolés.
  */
 public interface CourseClient {
 
     /**
-     * Retourne les informations d'un cours identifié par son UUID.
+     * Retourne les informations d'un cours identifié par son ID.
      *
-     * @param courseId identifiant externe du cours
-     * @return CourseInfo contenant title, price et free
+     * @param courseId identifiant du cours (String MongoDB ObjectId ou UUID stub)
+     * @return CourseInfo contenant id, title, price et free
      * @throws CourseNotFoundException si aucun cours ne correspond à cet identifiant
      */
-    CourseInfo getCourseInfo(UUID courseId);
+    CourseInfo getCourseInfo(String courseId);
 }

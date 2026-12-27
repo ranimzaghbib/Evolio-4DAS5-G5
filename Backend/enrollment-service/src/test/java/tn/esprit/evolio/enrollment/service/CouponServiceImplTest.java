@@ -112,7 +112,7 @@ class CouponServiceImplTest {
      */
     private Enrollment enrollmentWithId(UUID id) {
         Enrollment e = new Enrollment(LEARNER_ID,
-                UUID.fromString("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"),
+                "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
                 "Titre test", EnrollmentStatus.ACTIVE, LocalDateTime.now());
         ReflectionTestUtils.setField(e, "id", id);
         return e;
