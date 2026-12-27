@@ -31,7 +31,7 @@ public class SecurityConfig {
                         .pathMatchers(org.springframework.http.HttpMethod.POST, "/users/api/users/password/*").permitAll()
                         // Photos de profil, affichées par des balises <img> (sans jeton)
                         .pathMatchers(org.springframework.http.HttpMethod.GET, "/users/api/users/*/photo").permitAll()
-                        // Enrollment : pas de Keycloak côté microservice (learnerId manuel)
+                        // Enrollment : microservice sans Keycloak (learnerId manuel, pas d'authentification)
                         .pathMatchers("/enrollments/**").permitAll()
                         .anyExchange().authenticated()
                 )
