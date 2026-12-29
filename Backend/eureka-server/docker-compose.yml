@@ -1,0 +1,16 @@
+services:
+  eureka-server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: eureka-server
+    ports:
+      - "8762:8761"
+    networks:
+      - evolio-network
+    restart: unless-stopped
+
+networks:
+  evolio-network:
+    external: true
+    name: evolio-network

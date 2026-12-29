@@ -1,0 +1,23 @@
+# A AJOUTER dans le application.yml de l'API Gateway (pas dans ce service)
+# Spring Cloud 2024.0.x : prefixe spring.cloud.gateway
+# (Spring Cloud 2025+ : spring.cloud.gateway.server.webflux)
+spring:
+  cloud:
+    gateway:
+      routes:
+        - id: community-service
+          uri: lb://community-service        # lb = load balancing via Eureka
+          predicates:
+            - Path=/api/community/**
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOrigins: "http://localhost:4200"   # Angular ; React/Vite : http://localhost:5173
+            allowedMethods: "*"
+            allowedHeaders: "*"
+            allowCredentials: true
+
+# Equivalent en application.properties :
+# spring.cloud.gateway.routes[0].id=community-service
+# spring.cloud.gateway.routes[0].uri=lb://community-service
+# spring.cloud.gateway.routes[0].predicates[0]=Path=/api/community/**

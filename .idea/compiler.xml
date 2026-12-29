@@ -18,7 +18,6 @@
         <outputRelativeToContentRoot value="true" />
         <module name="course-service" />
         <module name="messagerie-service" />
-        <module name="community-service" />
         <module name="Gateway" />
         <module name="marketplace-service" />
         <module name="quiz-service" />
@@ -26,6 +25,15 @@
         <module name="eureka-server" />
         <module name="enrollment-service" />
         <module name="recommendation-service" />
+      </profile>
+      <profile name="Annotation profile for Evolio Backend" enabled="true">
+        <sourceOutputDir name="target/generated-sources/annotations" />
+        <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
+        <outputRelativeToContentRoot value="true" />
+        <processorPath useClasspath="false">
+          <entry name="$MAVEN_REPOSITORY$/org/projectlombok/lombok/1.18.36/lombok-1.18.36.jar" />
+        </processorPath>
+        <module name="community-service" />
       </profile>
     </annotationProcessing>
   </component>

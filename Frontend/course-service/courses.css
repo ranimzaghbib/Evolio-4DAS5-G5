@@ -123,6 +123,35 @@ a.cs-res:hover > .fa-arrow-up-right-from-square { opacity: 1; }
   .cs-side { position: static; order: -1; }
   .cs-hero { padding: 38px 26px; border-radius: 28px; }
 }
+
+/* ---------- Tag prix ---------- */
+.cs-tag.free { background: var(--mint); color: var(--teal); font-weight: 800; }
+.cs-tag.price { background: var(--coral-soft); color: var(--coral-ink); font-weight: 800; }
+
+/* ---------- Formulaire de création ---------- */
+.cs-panel { background: white; border: 1px solid var(--line); border-radius: 28px; padding: 36px; box-shadow: var(--shadow); max-width: 760px; margin: 0 auto; }
+.cs-panel h2 { font: 800 26px 'Manrope'; margin-bottom: 8px; }
+.cs-panel p { color: var(--muted); line-height: 1.7; margin-bottom: 28px; }
+.cs-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 24px; margin-bottom: 28px; }
+.cs-span2 { grid-column: span 2; }
+.cs-field { display: flex; flex-direction: column; gap: 6px; }
+.cs-field label { font-size: 13px; font-weight: 700; color: var(--ink); }
+.cs-req { color: var(--coral-ink); }
+.cs-input { border: 1.5px solid var(--line); border-radius: 14px; padding: 11px 14px; font: 500 14px 'DM Sans'; color: var(--ink); background: var(--bg, #f8faf9); outline: none; transition: border-color .2s; resize: vertical; }
+.cs-input:focus { border-color: var(--teal); background: white; }
+.cs-input.error { border-color: var(--coral-ink); }
+.cs-hint { font-size: 12px; color: var(--muted); line-height: 1.5; }
+.cs-form-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
+.cs-create-msg { display: flex; align-items: flex-start; gap: 10px; padding: 14px 18px; border-radius: 14px; font-size: 14px; line-height: 1.5; margin-top: 20px; }
+.cs-create-msg.success { background: var(--mint); color: var(--teal); }
+.cs-create-msg.error   { background: #fff0f0; color: var(--coral-ink); }
+.cs-back { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; color: var(--teal); text-decoration: none; margin-bottom: 24px; }
+.cs-back:hover { opacity: .75; }
+
+@media (max-width: 600px) {
+  .cs-form-grid { grid-template-columns: 1fr; }
+  .cs-span2 { grid-column: span 1; }
+}
 @media (max-width: 500px) {
   .cs-grid { grid-template-columns: 1fr; }
 }
