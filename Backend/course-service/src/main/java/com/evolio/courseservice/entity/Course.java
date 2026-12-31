@@ -33,15 +33,18 @@ public class Course {
     @Indexed
     private CourseStatus status = CourseStatus.DRAFT;
 
-    // Référence vers user-service (pas de jointure entre bases)
+    // Référence vers UserService : UUID de l'utilisateur (pas de jointure entre bases)
     @Indexed
-    private Long instructorId;
+    private String instructorId;
 
     // Référence vers la collection "categories"
     @Indexed
     private String categoryId;
 
     private List<Module> modules = new ArrayList<>();
+
+    // Nombre de quiz du cours, tenu à jour par les événements RabbitMQ de quiz-service
+    private Integer quizCount;
 
     @CreatedDate
     private LocalDateTime createdAt;

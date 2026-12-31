@@ -25,7 +25,7 @@ public class CourseController {
     }
 
     @GetMapping
-    public List<Course> findAll(@RequestParam(required = false) CourseStatus status,@RequestParam(required = false) String categoryId, @RequestParam(required = false) Long instructorId) {
+    public List<Course> findAll(@RequestParam(required = false) CourseStatus status,@RequestParam(required = false) String categoryId, @RequestParam(required = false) String instructorId) {
         return courseService.findAll(status, categoryId, instructorId);
     }
 

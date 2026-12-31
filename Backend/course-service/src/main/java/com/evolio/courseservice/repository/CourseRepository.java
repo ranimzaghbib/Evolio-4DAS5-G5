@@ -12,7 +12,7 @@ public interface CourseRepository extends MongoRepository<Course, String> {
 
     List<Course> findByCategoryId(String categoryId);
 
-    List<Course> findByInstructorId(Long instructorId);
+    List<Course> findByInstructorId(String instructorId);
 
     boolean existsByCategoryId(String categoryId);
 }

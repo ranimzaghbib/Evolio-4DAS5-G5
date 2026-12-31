@@ -3,6 +3,8 @@
    - sans paramètre      : liste des cours (avec recherche)
    - ?id=<identifiant>   : détail du cours (modules + ressources)
    - ?create=1           : création d'un cours (gratuit ou payant)
+   - ?edit=<identifiant> : modification d'un cours
+   Modifier / Supprimer : visibles pour le formateur du cours et l'ADMIN.
    Données : shared/courses-api.js
    ========================================================== */
 (function () {
@@ -16,7 +18,7 @@
 
   function demoBanner() {
     return `<div class="cs-banner"><i class="fa-solid fa-circle-info"></i>
-      <span>Le service des cours ne répond pas : voici des cours d'exemple. Lancez <strong>course-service</strong> (port 8082) pour voir vos vrais cours.</span></div>`;
+      <span>Le service des cours ne répond pas : voici des cours d'exemple. Lancez la <strong>Gateway</strong> (port 8090) et <strong>course-service</strong> pour voir vos vrais cours.</span></div>`;
   }
 
   function priceBadge(c) {
@@ -24,6 +26,57 @@
     return (!c.price || p === 0)
       ? `<span class="cs-tag free"><i class="fa-solid fa-tag"></i> Gratuit</span>`
       : `<span class="cs-tag price"><i class="fa-solid fa-tag"></i> ${p.toFixed(2).replace('.', ',')} DT</span>`;
+  }
+
+  /* ---------------- DROITS ---------------- */
+  const isUserId = (v) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(v || '');
+
+  /* Personne connectée { id, isAdmin }, ou null (non connectée ou UserService éteint) */
+  let currentUser;
+  function me() {
+    if (!currentUser) {
+      currentUser = (async () => {
+        try {
+          if (!window.EvolioAuth.mayBeConnected() || !(await window.EvolioAuth.ready())) return null;
+          const { id } = await window.EvolioUser.me();
+          return { id, isAdmin: window.EvolioAuth.user().isAdmin };
+        } catch (e) {
+          return null;
+        }
+      })();
+    }
+    return currentUser;
+  }
+
+  /* Les anciens cours (formateur "1") n'ont pas de vrai propriétaire : toute personne connectée peut les gérer */
+  const canManage = (c, user) => Boolean(user) && (user.isAdmin || c.instructorId === user.id || !isUserId(c.instructorId));
+
+  const manageHtml = (c) => `
+    <a class="btn btn-light" href="index.html?edit=${encodeURIComponent(c.id)}"><i class="fa-solid fa-pen"></i> Modifier</a>
+    <button type="button" class="btn btn-light cs-delete" data-id="${esc(c.id)}"><i class="fa-solid fa-trash"></i> Supprimer</button>`;
+
+  /* Affiche les boutons Modifier / Supprimer dans les zones .cs-manage des cours autorisés */
+  async function showManage(courses, demo) {
+    if (demo) return;
+    const user = await me();
+    app.querySelectorAll('.cs-manage').forEach((box) => {
+      const course = courses.find((c) => String(c.id) === box.dataset.id);
+      if (!course || !canManage(course, user)) return;
+      box.innerHTML = manageHtml(course);
+      box.querySelector('.cs-delete').addEventListener('click', (e) => removeCourse(course, e.currentTarget));
+    });
+  }
+
+  async function removeCourse(course, btn) {
+    if (!confirm(`Supprimer le cours « ${course.title} » ? Cette action est définitive.`)) return;
+    btn.disabled = true;
+    try {
+      await API.deleteCourse(course.id);
+      window.location.href = 'index.html';
+    } catch (err) {
+      btn.disabled = false;
+      alert(err.message || 'Erreur lors de la suppression du cours.');
+    }
   }
 
   /* ---------------- LISTE ---------------- */
@@ -46,6 +99,7 @@
             <span><i class="fa-solid fa-paperclip"></i>${plural(res, 'ressource')}</span>
           </div>
           <a class="btn btn-primary cs-open" href="index.html?id=${encodeURIComponent(c.id)}">Ouvrir le cours <i class="fa-solid fa-arrow-right"></i></a>
+          <div class="cs-manage" data-id="${esc(c.id)}"></div>
         </div>
       </article>`;
   }
@@ -108,6 +162,7 @@
       el.className = 'cs-grid';
       el.innerHTML = shown.map((c) => cardHtml(c, courses.indexOf(c), categories)).join('');
       window.EvolioReveal.observe(el);
+      showManage(shown, demo);
     };
     draw('');
     document.getElementById('cs-q').addEventListener('input', (e) => {
@@ -118,37 +173,143 @@
     });
   }
 
-  /* ---------------- CRÉATION ---------------- */
-  async function renderCreate() {
-    document.title = 'Nouveau cours — Evolio';
+  /* ---------------- CRÉATION ET MODIFICATION ---------------- */
+  /* Options d'une liste ; une valeur inconnue est ajoutée pour ne pas être perdue à l'enregistrement */
+  function optionsHtml(list, selected) {
+    const all = list.some(([v]) => v === selected) ? list : [[selected, selected || '—'], ...list];
+    return all.map(([v, label]) => `<option value="${esc(v)}" ${v === selected ? 'selected' : ''}>${esc(label)}</option>`).join('');
+  }
 
-    const { categories, demo } = await API.load();
-    const catOptions = categories.length
-      ? categories.map((k) => `<option value="${esc(k.id)}">${esc(k.name)}</option>`).join('')
-      : '';
+  /* ----- Modules et ressources du formulaire ----- */
+  const RESOURCE_TYPES = ['VIDEO', 'PDF', 'DOCUMENT', 'PRESENTATION', 'LINK'].map((t) => [t, API.resourceMeta(t)[1]]);
+  const byPosition = (list) => (list || []).slice().sort((a, b) => (a.position || 0) - (b.position || 0));
+
+  function resourceFormHtml(r = { type: 'VIDEO' }) {
+    return `
+      <div class="cs-res-form" data-description="${esc(r.description)}">
+        <select class="cs-input" data-f="type" aria-label="Type de la ressource">${optionsHtml(RESOURCE_TYPES, r.type)}</select>
+        <input class="cs-input" data-f="title" type="text" value="${esc(r.title)}" placeholder="Titre de la ressource" aria-label="Titre de la ressource" autocomplete="off">
+        <input class="cs-input" data-f="url" type="url" value="${esc(r.url)}" placeholder="https://…" aria-label="Lien de la ressource" autocomplete="off">
+        <button type="button" class="cs-icon-btn" data-act="del-resource" aria-label="Retirer cette ressource"><i class="fa-solid fa-xmark"></i> <span>Retirer</span></button>
+      </div>`;
+  }
+
+  function moduleFormHtml(m = {}) {
+    return `
+      <div class="cs-mod-form">
+        <div class="cs-mod-head">
+          <strong class="cs-mod-num"></strong>
+          <button type="button" class="cs-icon-btn" data-act="del-module"><i class="fa-solid fa-trash"></i> <span>Retirer le module</span></button>
+        </div>
+        <input class="cs-input" data-f="module-title" type="text" maxlength="200" value="${esc(m.title)}" placeholder="Titre du module, ex. Introduction" aria-label="Titre du module" autocomplete="off">
+        <textarea class="cs-input" data-f="module-desc" rows="2" placeholder="Description du module (facultatif)" aria-label="Description du module">${esc(m.description)}</textarea>
+        <div class="cs-res-forms">${byPosition(m.resources).map(resourceFormHtml).join('')}</div>
+        <button type="button" class="cs-add" data-act="add-resource"><i class="fa-solid fa-plus"></i> Ajouter une ressource</button>
+      </div>`;
+  }
+
+  /* Boutons Ajouter / Retirer de la zone #cs-modules */
+  function bindModulesForm(box) {
+    const renumber = () => box.querySelectorAll('.cs-mod-num').forEach((n, i) => { n.textContent = 'Module ' + (i + 1); });
+    renumber();
+    document.getElementById('cs-add-module').addEventListener('click', () => {
+      box.insertAdjacentHTML('beforeend', moduleFormHtml());
+      renumber();
+      box.lastElementChild.querySelector('[data-f="module-title"]').focus();
+    });
+    box.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-act]');
+      if (!btn) return;
+      const mod = btn.closest('.cs-mod-form');
+      if (btn.dataset.act === 'add-resource') {
+        const list = mod.querySelector('.cs-res-forms');
+        list.insertAdjacentHTML('beforeend', resourceFormHtml());
+        list.lastElementChild.querySelector('[data-f="title"]').focus();
+      } else if (btn.dataset.act === 'del-resource') {
+        btn.closest('.cs-res-form').remove();
+      } else {
+        mod.remove();
+        renumber();
+      }
+    });
+  }
+
+  /* Lit la zone #cs-modules : liste au format ModuleRequest / ResourceRequest du backend.
+     L'ordre à l'écran donne la position. Une ressource laissée vide est ignorée. */
+  function readModules(box) {
+    const value = (el, f) => el.querySelector(`[data-f="${f}"]`).value.trim();
+    return [...box.querySelectorAll('.cs-mod-form')].map((mod) => ({
+      title: value(mod, 'module-title'),
+      description: value(mod, 'module-desc') || null,
+      resources: [...mod.querySelectorAll('.cs-res-form')]
+        .map((r) => ({ type: value(r, 'type'), title: value(r, 'title'), url: value(r, 'url'), description: r.dataset.description || null }))
+        .filter((r) => r.title || r.url),
+    }));
+  }
+
+  /* Premier problème trouvé { message, input }, ou null */
+  function checkModules(box) {
+    const mods = [...box.querySelectorAll('.cs-mod-form')];
+    if (!mods.length) return { message: 'Ajoutez au moins un module : la publication en exige un.', input: document.getElementById('cs-add-module') };
+    for (const mod of mods) {
+      const title = mod.querySelector('[data-f="module-title"]');
+      if (!title.value.trim()) return { message: 'Donnez un titre à chaque module.', input: title };
+      for (const row of mod.querySelectorAll('.cs-res-form')) {
+        const name = row.querySelector('[data-f="title"]');
+        const link = row.querySelector('[data-f="url"]');
+        if (!name.value.trim() && !link.value.trim()) continue;
+        if (!name.value.trim()) return { message: 'Donnez un titre à chaque ressource.', input: name };
+        if (!/^https?:\/\/\S+$/i.test(link.value.trim())) return { message: 'Le lien de la ressource doit commencer par http:// ou https://.', input: link };
+      }
+    }
+    return null;
+  }
+
+  /* Sans identifiant : création. Avec identifiant : modification de ce cours. */
+  async function renderForm(editId) {
+    document.title = (editId ? 'Modifier le cours' : 'Nouveau cours') + ' — Evolio';
+
+    const { courses, categories, demo } = await API.load();
+    const course = editId ? courses.find((c) => String(c.id) === String(editId)) : null;
+    if (editId && !course) { renderNotFound(); return; }
+    if (course && (demo || !canManage(course, await me()))) {
+      app.innerHTML = `<div class="cs-empty"><i class="fa-solid fa-lock"></i>
+        <h3>Modification impossible</h3><p>Connectez-vous avec le compte du formateur de ce cours. UserService et la Gateway doivent être lancés.</p>
+        <p style="margin-top:22px"><a class="btn btn-primary" href="index.html"><i class="fa-solid fa-arrow-left"></i> Retour à mes cours</a></p></div>`;
+      return;
+    }
+
+    const v = course || { title: '', description: '', price: 0, level: 'INTERMEDIATE', language: 'fr' };
+    const cats = categories.map((k) => [k.id, k.name]);
+    const catOptions = course ? optionsHtml(cats, course.categoryId || '') : cats.length ? optionsHtml(cats, cats[0][0]) : '';
+    const backUrl = course ? 'index.html?id=' + encodeURIComponent(course.id) : 'index.html';
+    const submitHtml = course
+      ? '<i class="fa-solid fa-floppy-disk"></i> Enregistrer'
+      : '<i class="fa-solid fa-cloud-arrow-up"></i> Créer et publier';
 
     app.innerHTML = `
-      <a class="cs-back" href="index.html"><i class="fa-solid fa-arrow-left"></i> Tous mes cours</a>
+      <a class="cs-back" href="${backUrl}"><i class="fa-solid fa-arrow-left"></i> ${course ? 'Retour au cours' : 'Tous mes cours'}</a>
       ${demo ? demoBanner() : ''}
       <div class="cs-panel reveal">
-        <h2>Créer un cours</h2>
-        <p>Le cours est créé dans Course Service (MongoDB), puis publié immédiatement.
-           Un module est obligatoire pour la publication.</p>
+        <h2>${course ? 'Modifier le cours' : 'Créer un cours'}</h2>
+        <p>${course
+          ? 'Changez les informations, les modules et les ressources, puis enregistrez.'
+          : 'Le cours est créé dans Course Service (MongoDB), puis publié immédiatement. Un module est obligatoire pour la publication.'}</p>
 
         <div class="cs-form-grid">
           <div class="cs-field cs-span2">
             <label for="cs-title">Titre <span class="cs-req">*</span></label>
-            <input id="cs-title" class="cs-input" type="text" maxlength="200"
+            <input id="cs-title" class="cs-input" type="text" maxlength="200" value="${esc(v.title)}"
               placeholder="ex. Introduction à Spring Boot" autocomplete="off">
           </div>
           <div class="cs-field cs-span2">
             <label for="cs-desc">Description</label>
             <textarea id="cs-desc" class="cs-input" rows="3" maxlength="5000"
-              placeholder="Décrivez le contenu du cours…"></textarea>
+              placeholder="Décrivez le contenu du cours…">${esc(v.description)}</textarea>
           </div>
           <div class="cs-field">
             <label for="cs-price">Prix (DT) — 0 pour un cours gratuit <span class="cs-req">*</span></label>
-            <input id="cs-price" class="cs-input" type="number" min="0" step="0.01" value="0">
+            <input id="cs-price" class="cs-input" type="number" min="0" step="0.01" value="${esc(v.price || 0)}">
             <span class="cs-hint">Prix à 0,00 : inscription directe sans paiement.</span>
           </div>
           <div class="cs-field">
@@ -161,30 +322,27 @@
           <div class="cs-field">
             <label for="cs-level">Niveau</label>
             <select id="cs-level" class="cs-input">
-              <option value="BEGINNER">Débutant</option>
-              <option value="INTERMEDIATE" selected>Intermédiaire</option>
-              <option value="ADVANCED">Avancé</option>
+              ${optionsHtml([['BEGINNER', 'Débutant'], ['INTERMEDIATE', 'Intermédiaire'], ['ADVANCED', 'Avancé']], v.level || '')}
             </select>
           </div>
           <div class="cs-field">
             <label for="cs-lang">Langue</label>
             <select id="cs-lang" class="cs-input">
-              <option value="fr" selected>Français</option>
-              <option value="en">Anglais</option>
+              ${optionsHtml([['fr', 'Français'], ['en', 'Anglais']], v.language || '')}
             </select>
-          </div>
-          <div class="cs-field cs-span2">
-            <label for="cs-module">Premier module (obligatoire pour publier) <span class="cs-req">*</span></label>
-            <input id="cs-module" class="cs-input" type="text" maxlength="200"
-              placeholder="ex. Module 1 : Introduction" autocomplete="off">
           </div>
         </div>
 
+        <h3 class="cs-form-title">Modules et ressources <span class="cs-req">*</span></h3>
+        <span class="cs-hint">Au moins un module. Une ressource est un lien vers une vidéo, un PDF, un document…</span>
+        <div id="cs-modules" class="cs-mod-forms">${(course ? byPosition(course.modules) : [{}]).map(moduleFormHtml).join('')}</div>
+        <button type="button" id="cs-add-module" class="cs-add"><i class="fa-solid fa-plus"></i> Ajouter un module</button>
+
         <div class="cs-form-actions">
           <button id="cs-submit-course" class="btn btn-primary">
-            <i class="fa-solid fa-cloud-arrow-up"></i> Créer et publier
+            ${submitHtml}
           </button>
-          <a href="index.html" class="btn btn-light">Annuler</a>
+          <a href="${backUrl}" class="btn btn-light">Annuler</a>
         </div>
         <div id="cs-create-msg" class="cs-create-msg" style="display:none;"></div>
       </div>`;
@@ -193,6 +351,10 @@
 
     const titleEl = document.getElementById('cs-title');
     titleEl.focus();
+
+    const modulesBox = document.getElementById('cs-modules');
+    bindModulesForm(modulesBox);
+    const initialModules = JSON.stringify(readModules(modulesBox));
 
     function showMsg(html, cls) {
       const el = document.getElementById('cs-create-msg');
@@ -210,25 +372,27 @@
       const categoryId = document.getElementById('cs-cat').value;
       const level = document.getElementById('cs-level').value;
       const language = document.getElementById('cs-lang').value;
-      const moduleTitle = document.getElementById('cs-module').value.trim();
+      const modules = readModules(modulesBox);
+      /* Modification sans toucher aux modules : on ne les envoie pas, le backend garde les actuels */
+      const modulesChanged = !course || JSON.stringify(modules) !== initialModules;
 
       if (!title) { document.getElementById('cs-title').classList.add('error'); titleEl.focus(); return; }
       document.getElementById('cs-title').classList.remove('error');
 
-      if (!categoryId) {
+      if (!course && !categoryId) {
         showMsg(`<i class="fa-solid fa-circle-exclamation"></i>
           <span>Aucune catégorie disponible : créez d'abord une catégorie côté Course Service.</span>`, 'error');
         return;
       }
 
-      if (!moduleTitle) {
-        document.getElementById('cs-module').classList.add('error');
-        document.getElementById('cs-module').focus();
-        showMsg(`<i class="fa-solid fa-circle-exclamation"></i>
-          <span>Un module est obligatoire : la publication exige au moins un module.</span>`, 'error');
+      modulesBox.querySelectorAll('.error').forEach((el) => el.classList.remove('error'));
+      const problem = modulesChanged ? checkModules(modulesBox) : null;
+      if (problem) {
+        problem.input.classList.add('error');
+        showMsg(`<i class="fa-solid fa-circle-exclamation"></i> <span>${problem.message}</span>`, 'error');
+        problem.input.focus();
         return;
       }
-      document.getElementById('cs-module').classList.remove('error');
 
       const price = priceRaw === '' ? 0 : parseFloat(priceRaw);
       if (isNaN(price) || price < 0) {
@@ -240,33 +404,53 @@
       document.getElementById('cs-price').classList.remove('error');
 
       btn.disabled = true;
-      btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Création en cours…';
+      btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> ' + (course ? 'Enregistrement…' : 'Création en cours…');
 
       try {
-        const course = await API.createCourse({
+        const values = {
           title,
           description: desc || null,
           price,
-          level,
-          language,
-          instructorId: 1,
-          categoryId,
-          modules: [{ title: moduleTitle, description: null, position: 0, resources: [] }],
-        });
-        await API.publishCourse(course.id);
-        API.resetCache();
+          level: level || null,
+          language: language || null,
+          categoryId: categoryId || null,
+          ...(modulesChanged && { modules }),
+        };
+        let saved;
+        if (course) {
+          /* Le formateur ne change pas (un ancien cours sans vrai formateur est attribué à la personne connectée) */
+          const instructorId = isUserId(course.instructorId) ? course.instructorId : (await me()).id;
+          saved = await API.updateCourse(course.id, { ...values, instructorId });
+        } else {
+          /* Le formateur est la personne connectée : son identifiant vient de UserService */
+          if (!(await window.EvolioAuth.ready())) {
+            throw new Error('Connectez-vous avant de créer un cours.');
+          }
+          const teacher = await window.EvolioUser.me();
+          saved = await API.createCourse({
+            ...values,
+            instructorId: teacher.id,
+          });
+          await API.publishCourse(saved.id);
+        }
         showMsg(`<i class="fa-solid fa-circle-check"></i>
-          <span>Cours créé et publié (ID <code>${esc(course.id)}</code>). Redirection…</span>`, 'success');
+          <span>${course ? 'Cours modifié' : 'Cours créé et publié'}. Redirection…</span>`, 'success');
         setTimeout(() => {
-          window.location.href = 'index.html?id=' + encodeURIComponent(course.id);
+          window.location.href = 'index.html?id=' + encodeURIComponent(saved.id);
         }, 1200);
       } catch (err) {
         btn.disabled = false;
-        btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i> Créer et publier';
+        btn.innerHTML = submitHtml;
         showMsg(`<i class="fa-solid fa-triangle-exclamation"></i>
-          <span>${esc(err.message || 'Erreur lors de la création du cours.')}</span>`, 'error');
+          <span>${esc(err.message || "Erreur lors de l'enregistrement du cours.")}</span>`, 'error');
       }
     });
+  }
+
+  function renderNotFound() {
+    app.innerHTML = `<div class="cs-empty"><i class="fa-solid fa-circle-question"></i>
+        <h3>Cours introuvable</h3><p>Ce cours n'existe pas ou n'est plus disponible.</p>
+        <p style="margin-top:22px"><a class="btn btn-primary" href="index.html"><i class="fa-solid fa-arrow-left"></i> Retour à mes cours</a></p></div>`;
   }
 
   /* ---------------- DÉTAIL ---------------- */
@@ -304,12 +488,7 @@
     const { courses, categories, demo } = await API.load();
     const course = courses.find((c) => String(c.id) === String(id));
 
-    if (!course) {
-      app.innerHTML = `<div class="cs-empty"><i class="fa-solid fa-circle-question"></i>
-        <h3>Cours introuvable</h3><p>Ce cours n'existe pas ou n'est plus disponible.</p>
-        <p style="margin-top:22px"><a class="btn btn-primary" href="index.html"><i class="fa-solid fa-arrow-left"></i> Retour à mes cours</a></p></div>`;
-      return;
-    }
+    if (!course) { renderNotFound(); return; }
 
     document.title = course.title + ' — Evolio';
     const modules = (course.modules || []).slice().sort((a, b) => (a.position || 0) - (b.position || 0));
@@ -363,6 +542,7 @@
           </a>
           <a class="btn btn-light" href="../quiz-service/index.html?courseId=${encodeURIComponent(course.id)}" style="margin-bottom:12px"><i class="fa-solid fa-clipboard-question"></i> Passer le quiz</a>
           <a class="btn btn-light" href="index.html"><i class="fa-solid fa-grip"></i> Voir tous mes cours</a>
+          <div class="cs-manage" data-id="${esc(course.id)}"></div>
         </aside>
       </div>`;
 
@@ -374,15 +554,19 @@
       });
     });
     window.EvolioReveal.observe(app);
+    showManage([course], demo);
   }
 
   const params = new URLSearchParams(location.search);
   const id = params.get('id');
   const create = params.get('create');
+  const edit = params.get('edit');
   if (id) {
     renderDetail(id);
+  } else if (edit) {
+    renderForm(edit);
   } else if (create !== null) {
-    renderCreate();
+    renderForm();
   } else {
     renderList();
   }
