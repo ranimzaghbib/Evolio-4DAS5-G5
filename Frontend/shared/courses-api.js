@@ -1,9 +1,10 @@
 /* Accès aux cours — utilisé par la navbar ET la page "Mes cours".
-   Lit course-service (GET /api/courses). Si le service est éteint,
-   bascule sur les cours d'exemple (shared/demo-courses.js).
-   Pour passer par la Gateway : API_URL = 'http://localhost:8090/courses/api/courses'. */
+   Toutes les requêtes passent par la Gateway (port 8090), qui les envoie à course-service :
+   /courses/api/courses -> /api/courses (la Gateway retire le préfixe /courses).
+   Lire les cours est public ; créer, modifier et supprimer demandent un jeton.
+   Si le service est éteint, on bascule sur les cours d'exemple (shared/demo-courses.js). */
 (function () {
-  const API_URL = 'http://localhost:8082/api/courses';
+  const API_URL = 'http://localhost:8090/courses/api/courses';
   let cache = null;
 
   /* Catégories (GET /api/categories) : si ça échoute, les cours s'affichent quand même, sans catégorie. */
@@ -48,45 +49,52 @@
     cache = null;
   }
 
+  /* Réponses de la Gateway elle-même (sans message de course-service) */
+  const MESSAGES = {
+    401: 'Votre session a expiré. Reconnectez-vous.',
+    503: 'Le service des cours ne répond pas. Vérifiez que course-service est lancé, puis attendez quelques secondes.'
+  };
+
+  /* Écriture dans course-service, avec le jeton de la personne connectée.
+     course-service transmet ce jeton à UserService pour vérifier le formateur. */
+  async function send(method, path, payload) {
+    const headers = { Authorization: 'Bearer ' + await window.EvolioAuth.token() };
+    if (payload) headers['Content-Type'] = 'application/json';
+    let res;
+    try {
+      res = await fetch(API_URL + path, { method, headers, body: payload ? JSON.stringify(payload) : undefined });
+    } catch (e) {
+      throw new Error('Le service des cours ne répond pas. Vérifiez que la Gateway (port 8090) est lancée.');
+    }
+    const text = await res.text();
+    const body = text ? JSON.parse(text) : null;
+    if (!res.ok) {
+      const err = new Error(
+        (body && body.message) || MESSAGES[res.status] || (body && body.error) || 'Erreur HTTP ' + res.status
+      );
+      err.httpStatus = res.status;
+      throw err;
+    }
+    resetCache();
+    return body;
+  }
+
   /* Création d'un cours — POST /api/courses.
      Corps conforme au CourseRequest du backend :
      { title, description, price, level, language, instructorId, categoryId, modules }.
      Retourne l'entité Course créée (id = ObjectId MongoDB sous forme de String). */
-  async function createCourse(payload) {
-    const res = await fetch(API_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
-    const text = await res.text();
-    const body = text ? JSON.parse(text) : null;
-    if (!res.ok) {
-      const err = new Error(
-        (body && (body.message || body.error)) || 'Erreur HTTP ' + res.status
-      );
-      err.httpStatus = res.status;
-      throw err;
-    }
-    return body;
-  }
+  const createCourse = (payload) => send('POST', '', payload);
+
+  /* Modification d'un cours — PUT /api/courses/{id}.
+     Même corps que la création ; sans "modules", les modules actuels sont conservés. */
+  const updateCourse = (id, payload) => send('PUT', '/' + encodeURIComponent(id), payload);
+
+  /* Suppression d'un cours — DELETE /api/courses/{id} (réponse 204, sans corps). */
+  const deleteCourse = (id) => send('DELETE', '/' + encodeURIComponent(id));
 
   /* Publication d'un cours — PATCH /api/courses/{id}/publish.
      Le backend exige au moins un module. Retourne le cours publié. */
-  async function publishCourse(id) {
-    const res = await fetch(API_URL + '/' + encodeURIComponent(id) + '/publish', {
-      method: 'PATCH',
-    });
-    const text = await res.text();
-    const body = text ? JSON.parse(text) : null;
-    if (!res.ok) {
-      const err = new Error(
-        (body && (body.message || body.error)) || 'Erreur HTTP ' + res.status
-      );
-      err.httpStatus = res.status;
-      throw err;
-    }
-    return body;
-  }
+  const publishCourse = (id) => send('PATCH', '/' + encodeURIComponent(id) + '/publish');
 
   const ICONS = {
     VIDEO: ['fa-circle-play', 'Vidéo'], PDF: ['fa-file-pdf', 'PDF'], DOCUMENT: ['fa-file-lines', 'Document'],
@@ -98,6 +106,8 @@
     load,
     resetCache,
     createCourse,
+    updateCourse,
+    deleteCourse,
     publishCourse,
     resourceMeta: (type) => ICONS[type] || ['fa-file', 'Ressource'],
     /* 0, 1, 2 : cycle de couleurs mint / corail / lavande (classes .tone-0..2) */

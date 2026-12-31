@@ -50,6 +50,13 @@
 .cs-meta i { color: var(--teal); margin-right: 6px; }
 .cs-open { align-self: stretch; padding: 14px 20px; }
 
+/* Boutons Modifier / Supprimer (formateur du cours ou ADMIN) */
+.cs-manage { display: flex; gap: 10px; margin-top: 12px; }
+.cs-manage:empty { display: none; }
+.cs-manage .btn { flex: 1; width: auto; margin-top: 0; padding: 12px 10px; font-size: 13px; }
+.cs-delete { color: #d64545; cursor: pointer; }
+.cs-delete:hover { border-color: #d64545; color: #d64545; }
+
 /* ---------- États vides / chargement ---------- */
 .cs-empty { text-align: center; padding: 80px 20px; color: var(--muted); }
 .cs-empty i { font-size: 44px; color: var(--teal); background: var(--mint); width: 96px; height: 96px; display: inline-grid; place-items: center; border-radius: 50%; margin-bottom: 22px; }
@@ -148,7 +155,23 @@ a.cs-res:hover > .fa-arrow-up-right-from-square { opacity: 1; }
 .cs-back { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; color: var(--teal); text-decoration: none; margin-bottom: 24px; }
 .cs-back:hover { opacity: .75; }
 
+/* Modules et ressources du formulaire */
+.cs-form-title { font: 800 18px 'Manrope'; margin-bottom: 4px; }
+.cs-mod-forms { display: grid; gap: 16px; margin: 16px 0; }
+.cs-mod-form { display: grid; gap: 12px; padding: 18px; border: 1.5px solid var(--line); border-radius: 18px; }
+.cs-mod-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.cs-res-forms { display: grid; gap: 10px; }
+.cs-res-forms:empty { display: none; }
+.cs-res-form { display: grid; grid-template-columns: 140px 1fr 1fr auto; gap: 8px; align-items: center; padding: 10px; background: var(--mint); border-radius: 14px; }
+.cs-res-form .cs-input { min-width: 0; width: 100%; background: white; }
+.cs-icon-btn { font: 700 12px 'DM Sans', sans-serif; color: #d64545; cursor: pointer; padding: 6px; }
+.cs-icon-btn:hover { text-decoration: underline; }
+.cs-add { justify-self: start; font: 700 13px 'DM Sans', sans-serif; color: var(--teal); border: 1.5px dashed var(--teal); border-radius: 12px; padding: 9px 16px; cursor: pointer; }
+.cs-add:hover { background: var(--mint); }
+#cs-add-module { margin-bottom: 28px; }
+
 @media (max-width: 600px) {
+  .cs-res-form { grid-template-columns: 1fr; }
   .cs-form-grid { grid-template-columns: 1fr; }
   .cs-span2 { grid-column: span 1; }
 }

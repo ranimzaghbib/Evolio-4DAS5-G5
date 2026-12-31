@@ -18,10 +18,10 @@ still shows the pages, but login does not work that way.
 
 ## Courses
 
-`shared/courses-api.js` reads the published courses from `course-service`
-(`GET http://localhost:8082/api/courses`). If the service is not running, the
+`shared/courses-api.js` reads the published courses from `course-service`, through
+the Gateway (`GET http://localhost:8090/courses/api/courses`, public). If the service is not running, the
 pages fall back to example courses from `shared/demo-courses.js` and show a
-"Mode démo" notice. To go through the Gateway, change `API_URL` in that file.
+"Mode démo" notice. Creating, editing and deleting a course need a login.
 
 ## Login and user space
 
