@@ -3,8 +3,16 @@
     "name": "Evolio - Course Service",
     "description": "CRUD du microservice Course (MongoDB, port 8082). Lancer la collection dans l'ordre avec le Runner.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      { "key": "token", "value": "{{token}}", "type": "string" }
+    ]
   },
   "variable": [
+    { "key": "token", "value": "" },
+    { "key": "teacherId", "value": "" },
     {
       "key": "categoryId",
       "value": ""
@@ -241,7 +249,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Spring Boot pour débutants\",\n  \"description\": \"Apprendre à créer des microservices avec Spring Boot\",\n  \"price\": 49.99,\n  \"level\": \"BEGINNER\",\n  \"language\": \"FR\",\n  \"instructorId\": 1,\n  \"categoryId\": \"{{categoryId}}\",\n  \"modules\": [\n    {\n      \"title\": \"Introduction\",\n      \"description\": \"Présentation de Spring Boot\",\n      \"position\": 1,\n      \"resources\": [\n        {\n          \"title\": \"Vidéo d'introduction\",\n          \"type\": \"VIDEO\",\n          \"url\": \"https://example.com/intro.mp4\",\n          \"position\": 1\n        },\n        {\n          \"title\": \"Support de cours\",\n          \"type\": \"PDF\",\n          \"url\": \"https://example.com/support.pdf\",\n          \"position\": 2\n        }\n      ]\n    },\n    {\n      \"title\": \"Spring Data MongoDB\",\n      \"position\": 2,\n      \"resources\": [\n        {\n          \"title\": \"Documentation\",\n          \"type\": \"LINK\",\n          \"url\": \"https://spring.io/projects/spring-data-mongodb\"\n        }\n      ]\n    }\n  ]\n}",
+              "raw": "{\n  \"title\": \"Spring Boot pour débutants\",\n  \"description\": \"Apprendre à créer des microservices avec Spring Boot\",\n  \"price\": 49.99,\n  \"level\": \"BEGINNER\",\n  \"language\": \"FR\",\n  \"instructorId\": \"{{teacherId}}\",\n  \"categoryId\": \"{{categoryId}}\",\n  \"modules\": [\n    {\n      \"title\": \"Introduction\",\n      \"description\": \"Présentation de Spring Boot\",\n      \"position\": 1,\n      \"resources\": [\n        {\n          \"title\": \"Vidéo d'introduction\",\n          \"type\": \"VIDEO\",\n          \"url\": \"https://example.com/intro.mp4\",\n          \"position\": 1\n        },\n        {\n          \"title\": \"Support de cours\",\n          \"type\": \"PDF\",\n          \"url\": \"https://example.com/support.pdf\",\n          \"position\": 2\n        }\n      ]\n    },\n    {\n      \"title\": \"Spring Data MongoDB\",\n      \"position\": 2,\n      \"resources\": [\n        {\n          \"title\": \"Documentation\",\n          \"type\": \"LINK\",\n          \"url\": \"https://spring.io/projects/spring-data-mongodb\"\n        }\n      ]\n    }\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -428,7 +436,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Spring Boot pour débutants (v2)\",\n  \"description\": \"Apprendre à créer des microservices avec Spring Boot\",\n  \"price\": 59.99,\n  \"level\": \"INTERMEDIATE\",\n  \"language\": \"FR\",\n  \"instructorId\": 1,\n  \"categoryId\": \"{{categoryId}}\"\n}",
+              "raw": "{\n  \"title\": \"Spring Boot pour débutants (v2)\",\n  \"description\": \"Apprendre à créer des microservices avec Spring Boot\",\n  \"price\": 59.99,\n  \"level\": \"INTERMEDIATE\",\n  \"language\": \"FR\",\n  \"instructorId\": \"{{teacherId}}\",\n  \"categoryId\": \"{{categoryId}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -547,7 +555,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Spring Boot pour débutants (v2)\",\n  \"description\": \"Apprendre à créer des microservices avec Spring Boot\",\n  \"price\": 59.99,\n  \"level\": \"INTERMEDIATE\",\n  \"language\": \"FR\",\n  \"instructorId\": 1,\n  \"categoryId\": \"{{categoryId}}\"\n}",
+              "raw": "{\n  \"title\": \"Spring Boot pour débutants (v2)\",\n  \"description\": \"Apprendre à créer des microservices avec Spring Boot\",\n  \"price\": 59.99,\n  \"level\": \"INTERMEDIATE\",\n  \"language\": \"FR\",\n  \"instructorId\": \"{{teacherId}}\",\n  \"categoryId\": \"{{categoryId}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -596,7 +604,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"description\": \"sans titre\",\n  \"instructorId\": 1\n}",
+              "raw": "{\n  \"description\": \"sans titre\",\n  \"instructorId\": \"{{teacherId}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -641,7 +649,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Cours sans module\",\n  \"price\": -5,\n  \"instructorId\": 1\n}",
+              "raw": "{\n  \"title\": \"Cours sans module\",\n  \"price\": -5,\n  \"instructorId\": \"{{teacherId}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -685,7 +693,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Cours sans module\",\n  \"price\": 49.99,\n  \"instructorId\": 1,\n  \"categoryId\": \"000000000000000000000000\"\n}",
+              "raw": "{\n  \"title\": \"Cours sans module\",\n  \"price\": 49.99,\n  \"instructorId\": \"{{teacherId}}\",\n  \"categoryId\": \"000000000000000000000000\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -805,7 +813,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Cours sans module\",\n  \"price\": 49.99,\n  \"instructorId\": 1\n}",
+              "raw": "{\n  \"title\": \"Cours sans module\",\n  \"price\": 49.99,\n  \"instructorId\": \"{{teacherId}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -888,8 +896,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.sendRequest({ url: \"http://localhost:8082\" + \"/api/courses\", method: \"POST\",",
-                  "  header: { \"Content-Type\": \"application/json\" },",
-                  "  body: { mode: \"raw\", raw: JSON.stringify({ title: \"Cours sans module\", price: 0, instructorId: 1 }) } },",
+                  "  header: { \"Content-Type\": \"application/json\", Authorization: \"Bearer \" + pm.collectionVariables.get(\"token\") },",
+                  "  body: { mode: \"raw\", raw: JSON.stringify({ title: \"Cours sans module\", price: 0, instructorId: pm.collectionVariables.get(\"teacherId\") }) } },",
                   "  (err, res) => pm.collectionVariables.set(\"draftCourseId\", res.json().id));"
                 ]
               }
