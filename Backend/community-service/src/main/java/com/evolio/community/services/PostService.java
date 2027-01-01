@@ -10,6 +10,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import java.util.List;
 import java.util.UUID;
+import com.evolio.community.config.RabbitMQConfig;
+import com.evolio.community.messaging.CommunityEvent;
+import com.evolio.community.messaging.CommunityEventPublisher;
 
 @Service
 @RequiredArgsConstructor
@@ -20,12 +23,19 @@ public class PostService {
     private final ReviewRepository reviewRepository;
     private final ReportRepository reportRepository;
     private final UserVerifier userVerifier;
+    private final CommunityEventPublisher eventPublisher;
 
     public Post create(Post post) {
-        userVerifier.verifierConnecte(post.getUserId());   // appel synchrone Feign
-        post.setPostId(null);
-        return postRepository.save(post);
-    }
+    userVerifier.verifierConnecte(post.getUserId());   // appel synchrone Feign
+    post.setPostId(null);
+    Post saved = postRepository.save(post);
+
+    // appel asynchrone RabbitMQ
+    eventPublisher.publier(RabbitMQConfig.POST_CREATED,
+            CommunityEvent.of("POST_CREATED", saved.getPostId(), null, null,
+                    saved.getUserId(), "Nouveau post : " + saved.getTitle()));
+    return saved;
+}
 
     public List<Post> getAll() {
         List<Post> posts = postRepository.findAllByOrderByCreatedAtDesc();

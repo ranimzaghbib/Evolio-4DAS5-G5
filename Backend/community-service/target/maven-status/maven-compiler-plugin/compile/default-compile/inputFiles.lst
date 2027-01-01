@@ -1,5 +1,8 @@
 C:\Users\dot\Evolio-4DAS5-G5\Backend\community-service\src\main\java\com\evolio\community\clients\UserClient.java
 C:\Users\dot\Evolio-4DAS5-G5\Backend\community-service\src\main\java\com\evolio\community\CommunityServiceApplication.java
+C:\Users\dot\Evolio-4DAS5-G5\Backend\community-service\src\main\java\com\evolio\community\config\FeignTokenRelayConfig.java
+C:\Users\dot\Evolio-4DAS5-G5\Backend\community-service\src\main\java\com\evolio\community\config\RabbitMQConfig.java
+C:\Users\dot\Evolio-4DAS5-G5\Backend\community-service\src\main\java\com\evolio\community\config\securityConfig.java
 C:\Users\dot\Evolio-4DAS5-G5\Backend\community-service\src\main\java\com\evolio\community\controllers\PostController.java
 C:\Users\dot\Evolio-4DAS5-G5\Backend\community-service\src\main\java\com\evolio\community\controllers\ReportController.java
 C:\Users\dot\Evolio-4DAS5-G5\Backend\community-service\src\main\java\com\evolio\community\dto\UserDTO.java
@@ -8,6 +11,9 @@ C:\Users\dot\Evolio-4DAS5-G5\Backend\community-service\src\main\java\com\evolio\
 C:\Users\dot\Evolio-4DAS5-G5\Backend\community-service\src\main\java\com\evolio\community\entities\Report.java
 C:\Users\dot\Evolio-4DAS5-G5\Backend\community-service\src\main\java\com\evolio\community\entities\ReportStatus.java
 C:\Users\dot\Evolio-4DAS5-G5\Backend\community-service\src\main\java\com\evolio\community\entities\Review.java
+C:\Users\dot\Evolio-4DAS5-G5\Backend\community-service\src\main\java\com\evolio\community\messaging\CommunityEvent.java
+C:\Users\dot\Evolio-4DAS5-G5\Backend\community-service\src\main\java\com\evolio\community\messaging\CommunityEventListener.java
+C:\Users\dot\Evolio-4DAS5-G5\Backend\community-service\src\main\java\com\evolio\community\messaging\CommunityEventPublisher.java
 C:\Users\dot\Evolio-4DAS5-G5\Backend\community-service\src\main\java\com\evolio\community\repositories\PostRepository.java
 C:\Users\dot\Evolio-4DAS5-G5\Backend\community-service\src\main\java\com\evolio\community\repositories\ReplyRepository.java
 C:\Users\dot\Evolio-4DAS5-G5\Backend\community-service\src\main\java\com\evolio\community\repositories\ReportRepository.java
