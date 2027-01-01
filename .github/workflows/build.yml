@@ -1,0 +1,32 @@
+name: Build Evolio
+
+on:
+  push:
+    branches: [main, chSarra]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [course-service, Gateway, eureka-server, UserService, enrollment-service]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+      - name: Build ${{ matrix.service }}
+        run: mvn -B -f Backend/${{ matrix.service }}/pom.xml package -DskipTests
+
+  docker:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the course-service image
+        run: docker build -t course-service -f Backend/course-service/Dockerfile Backend
