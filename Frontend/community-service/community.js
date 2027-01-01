@@ -402,9 +402,25 @@
     load();
   }
 
-  const params = new URLSearchParams(location.search);
-  const id = params.get('id');
-  if (id) renderDetail(id);
-  else if (params.get('view') === 'reports') renderReports();
-  else renderList();
+  /* Attendre que Keycloak ait chargé l'utilisateur connecté avant d'afficher la page.
+     Sinon currentUser() est encore vide et la page affiche "Non connecté". */
+  async function start() {
+    try {
+      if (window.EvolioAuth && window.EvolioAuth.token) {
+        const token = await window.EvolioAuth.token();
+        // Le token JWT contient l'id Keycloak (sub) : on le lit et on le garde
+        let b = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+        while (b.length % 4) b += '=';
+        window.__kcUserId = JSON.parse(atob(b)).sub;
+      }
+    } catch (e) {
+      /* pas connecté : la page reste en lecture seule */
+    }
+    const params = new URLSearchParams(location.search);
+    const id = params.get('id');
+    if (id) renderDetail(id);
+    else if (params.get('view') === 'reports') renderReports();
+    else renderList();
+  }
+  start();
 })();

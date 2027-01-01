@@ -9,6 +9,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import java.util.List;
 import java.util.UUID;
+import com.evolio.community.config.RabbitMQConfig;
+import com.evolio.community.messaging.CommunityEvent;
+import com.evolio.community.messaging.CommunityEventPublisher;
 
 /**
  * Signalements :
@@ -26,6 +29,7 @@ public class ReportService {
     private final ReviewRepository reviewRepository;
     private final PostService postService;
     private final UserVerifier userVerifier;
+    private final CommunityEventPublisher eventPublisher;
 
     // ---------- Un utilisateur signale ----------
     public Report create(Report report) {
@@ -58,15 +62,21 @@ public class ReportService {
         }
 
         report.setReportId(null);
-        report.setStatus(ReportStatus.PENDING);   // en attente de la décision de l'admin
-        return reportRepository.save(report);
+        report.setStatus(ReportStatus.PENDING);
+        Report saved = reportRepository.save(report);
+
+        // on prévient l'admin qu'un nouveau signalement attend
+        eventPublisher.publier(RabbitMQConfig.REPORT_CREATED,
+                CommunityEvent.of("REPORT_CREATED", saved.getPostId(), saved.getReplyId(),
+                        saved.getReportId(), null, "Nouveau signalement : " + saved.getReason()));
+        return saved;
     }
 
     public List<Report> getAll(ReportStatus status) {
         return status == null ? reportRepository.findAll() : reportRepository.findByStatus(status);
     }
 
-    // ---------- L'admin décide ----------
+        // ---------- L'admin décide ----------
     @Transactional
     public Report updateStatus(Long reportId, ReportStatus status, UUID adminId) {
         userVerifier.verifierAdmin(adminId);
@@ -83,7 +93,12 @@ public class ReportService {
         if (status == ReportStatus.REJECTED) {
             // Rejet : le contenu reste
             report.setStatus(ReportStatus.REJECTED);
-            return reportRepository.save(report);
+            Report saved = reportRepository.save(report);
+            // RabbitMQ : on prévient celui qui a signalé
+            eventPublisher.publier(RabbitMQConfig.REPORT_TREATED,
+                    CommunityEvent.of("REPORT_REJECTED", saved.getPostId(), saved.getReplyId(),
+                            saved.getReportId(), saved.getUserId(), "Votre signalement a ete rejete"));
+            return saved;
         }
 
         // Acceptation : on supprime le contenu signalé
@@ -93,7 +108,12 @@ public class ReportService {
             supprimerPost(report.getPostId());
         }
         report.setStatus(ReportStatus.REVIEWED);
-        return reportRepository.save(report);
+        Report saved = reportRepository.save(report);
+        // RabbitMQ : on prévient celui qui a signalé
+        eventPublisher.publier(RabbitMQConfig.REPORT_TREATED,
+                CommunityEvent.of("REPORT_REVIEWED", saved.getPostId(), saved.getReplyId(),
+                        saved.getReportId(), saved.getUserId(), "Votre signalement a ete accepte, contenu supprime"));
+        return saved;
     }
 
     /** Supprime la réponse et clôture tous les signalements en attente sur elle */

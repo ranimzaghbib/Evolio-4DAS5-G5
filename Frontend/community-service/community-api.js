@@ -14,6 +14,15 @@
   /* Utilisateur connecté (UUID du MS user) :
      {"id":"3f1c...-uuid","username":"dhia","role":"STUDENT"} (accepte aussi userId / firstName / email) */
   function currentUser() {
+        // Utilisateur connecté via Keycloak (shared/auth.js)
+    const u0 = window.EvolioAuth && window.EvolioAuth.user && window.EvolioAuth.user();
+    if (u0) {
+      return {
+        id: u0.sub || u0.id || window.__kcUserId,   // ← cette ligne est la plus importante
+        name: u0.name || u0.username || u0.email,
+        role: (u0.roles || []).join(',')
+      };
+    }
     try {
       const u = JSON.parse(localStorage.getItem(USER_KEY) || 'null');
       if (!u) return null;
@@ -26,11 +35,21 @@
   const isAdmin = () => (currentUser()?.role || '').includes('ADMIN');
 
   /* Appel HTTP ; err.offline = true si la gateway ne répond pas */
+    /* Jeton Keycloak de la personne connectée (shared/auth.js) */
+  async function authHeader() {
+    try {
+      return { Authorization: 'Bearer ' + await window.EvolioAuth.token() };
+    } catch (e) {
+      window.EvolioAuth.login(); // ouvre la fenêtre de connexion
+      throw new Error('Connectez-vous pour accéder à la communauté.');
+    }
+  }
   async function request(path, options = {}) {
     let res;
     try {
-      res = await fetch(BASE + path, { headers: { 'Content-Type': 'application/json' }, ...options });
-    } catch (e) {
+      const headers = { 'Content-Type': 'application/json', ...(await authHeader()) };
+      res = await fetch(BASE + path, { ...options, headers });
+      } catch (e) {
       const err = new Error("Le service communauté ne répond pas : lancez la gateway et community-service.");
       err.offline = true;
       throw err;

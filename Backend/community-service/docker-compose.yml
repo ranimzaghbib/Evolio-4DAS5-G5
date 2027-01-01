@@ -1,0 +1,32 @@
+services:
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: rabbitmq
+    ports:
+      - "5672:5672"     # port utilisé par les services
+      - "15672:15672"   # interface web
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  community-service:
+    build: .
+    container_name: community-service
+    ports:
+      - "8086:8086"
+    environment:
+      # Eureka tourne sur ton PC (avec Maven) -> host.docker.internal
+      EUREKA_URL: http://host.docker.internal:8761/eureka/
+      # s'enregistre comme "localhost:8086" -> la gateway sur ton PC peut le joindre
+      EUREKA_PREFER_IP: "false"
+      EUREKA_HOSTNAME: localhost
+      # RabbitMQ est dans ce compose -> on utilise son nom
+      RABBITMQ_HOST: rabbitmq
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy

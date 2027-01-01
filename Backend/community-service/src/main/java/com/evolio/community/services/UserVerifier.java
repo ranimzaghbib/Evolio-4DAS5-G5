@@ -61,6 +61,12 @@ public class UserVerifier {
             }
             log.warn("MS user injoignable, passage en mode autonome pour l'utilisateur {}", userId);
             return utilisateurLocal(userId);
+
+        } catch (FeignException.Forbidden e) {
+            // MS user joint (appel Feign OK) mais il refuse de donner la fiche (403).
+            // L'identité est déjà garantie par Keycloak + Gateway : on continue.
+            log.warn("MS user joint mais refuse la fiche (403) pour {} : identite validee par Keycloak", userId);
+            return utilisateurLocal(userId);
         } catch (FeignException e) {
             log.error("Erreur du MS user : {}", e.getMessage());
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Erreur du service user");
