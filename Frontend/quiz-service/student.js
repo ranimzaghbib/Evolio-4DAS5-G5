@@ -72,13 +72,14 @@
       document.getElementById('banner').innerHTML = errorBanner(e.message);
     }
     if (demo) {
-      document.getElementById('banner').innerHTML += errorBanner("Le service des cours ne répond pas : lancez course-service (port 8082).");
+      document.getElementById('banner').innerHTML += `<div class="qz-banner info"><i class="fa-solid fa-circle-info"></i>
+        <span>Le service des cours est arrêté : les quiz restent disponibles grâce aux informations de cours enregistrées dans chaque quiz.</span></div>`;
     }
 
     const grid = document.getElementById('grid');
     // Un quiz garde le titre de son cours (courseTitle) : si le cours a été supprimé
     // dans course-service, il s'affiche quand même comme un cours normal.
-    const entries = courses.slice();
+    const entries = demo ? [] : courses.slice();
     quizzes.filter((q) => (q.questions || []).length && !entries.some((c) => c.id === (q.courseId || NO_COURSE)))
       .forEach((q) => entries.push({
         id: q.courseId || NO_COURSE,
