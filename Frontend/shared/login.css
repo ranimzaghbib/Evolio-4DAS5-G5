@@ -197,6 +197,23 @@
 }
 .evl-notice i { margin-top: 2px; color: var(--teal, #108072); }
 .evl-error i { margin-top: 2px; }
+.evl-wait {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  margin-bottom: 18px;
+  border-radius: 14px;
+  background: #fff6dd;
+  color: #7a5a00;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.evl-wait[hidden] { display: none; }
+.evl-wait i { margin-top: 3px; }
+.evl-wait.is-down { background: var(--coral-soft, #ffece5); color: #b4472c; font-weight: 600; }
+.evl-wait-time { margin-left: 4px; font-variant-numeric: tabular-nums; opacity: .75; }
+.evl-retry { border: 0; background: none; padding: 0; font: inherit; font-weight: 700; color: inherit; text-decoration: underline; cursor: pointer; }
 .evl-card.is-shaking { animation: evl-shake .4s ease; }
 @keyframes evl-shake { 20%, 60% { translate: -8px 0; } 40%, 80% { translate: 8px 0; } }
 

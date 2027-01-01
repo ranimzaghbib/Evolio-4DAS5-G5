@@ -5,6 +5,11 @@ services:
   keycloak:
     image: quay.io/keycloak/keycloak:26.8.4
     container_name: evolio-keycloak
+    # Redémarre tout seul quand Docker Desktop démarre (après un redémarrage du PC),
+    # sauf si on l'a arrêté exprès (stop-evolio.ps1 / docker compose stop).
+    restart: unless-stopped
+    # --import-realm : importe import/Evolio-realm.json seulement si le realm
+    # n'existe pas encore ("Realm 'Evolio' already exists. Import skipped").
     command: start-dev --import-realm
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USERNAME:?copy .env.example to .env}
@@ -20,6 +25,8 @@ services:
       - keycloak-data:/opt/keycloak/data
       # Imported only when the Evolio realm does not exist yet.
       - ./import:/opt/keycloak/data/import:ro
+    # "healthy" = Keycloak répond 200 sur /health/ready (port de gestion 9000),
+    # c'est-à-dire prêt à délivrer des jetons, pas seulement "processus lancé".
     healthcheck:
       test: ["CMD-SHELL", "exec 3<>/dev/tcp/localhost/9000 && printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q '200 OK' <&3"]
       interval: 5s
@@ -32,9 +39,12 @@ services:
   mailpit:
     image: axllent/mailpit:v1.27
     container_name: evolio-mailpit
+    restart: unless-stopped
     ports:
       - "127.0.0.1:1025:1025" # SMTP
       - "127.0.0.1:8025:8025" # boîte de réception (web)
 
 volumes:
+  # Base de données Keycloak (realm, utilisateurs, rôles, clients).
+  # Ne jamais lancer "docker compose down -v" : cela supprimerait ce volume.
   keycloak-data:

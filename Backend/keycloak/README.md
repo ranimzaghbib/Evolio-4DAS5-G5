@@ -1,10 +1,26 @@
 # Keycloak (local development)
 
-Requires Docker Desktop. From this folder:
+Requires Docker Desktop.
 
-1. Copy `.env.example` to `.env` and choose an admin password.
-2. Start: `docker compose up -d --wait`
-3. Stop: `docker compose stop`
+**Démarrer Evolio** (depuis la racine du projet) :
+
+```powershell
+.\start-evolio.ps1
+```
+
+Le script lance Docker Desktop si besoin, démarre Keycloak et Mailpit, attend que
+Keycloak soit prêt (`/health/ready`), vérifie le realm `Evolio` et MySQL, puis indique
+si Eureka, UserService et la Gateway tournent (`-Services` les lance aussi).
+Arrêter : `.\stop-evolio.ps1` (conteneurs et données conservés).
+
+- `restart: unless-stopped` : Keycloak redémarre tout seul quand Docker Desktop démarre.
+  Pour qu'il revienne aussi après un redémarrage du PC, activez dans Docker Desktop :
+  Settings > General > « Start Docker Desktop when you sign in to your computer ».
+- Ne jamais lancer `docker compose down -v` : cela supprime le volume `keycloak-data`
+  (realm, utilisateurs, rôles).
+
+À la main, depuis ce dossier : copier `.env.example` en `.env`, puis
+`docker compose up -d --wait` (démarrer) et `docker compose stop` (arrêter).
 
 - Admin console: http://localhost:9090/admin
 - Realm: `Evolio`, roles `STUDENT` (default), `TEACHER`, `ADMIN`
