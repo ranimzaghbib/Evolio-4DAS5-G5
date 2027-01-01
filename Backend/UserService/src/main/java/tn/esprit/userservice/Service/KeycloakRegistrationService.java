@@ -5,6 +5,7 @@ import java.util.Locale;
 import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -37,17 +38,20 @@ public class KeycloakRegistrationService implements RegistrationService {
     private final String adminUrl;
     private final String clientId;
     private final String clientSecret;
+    private final ApplicationEventPublisher events;
 
     public KeycloakRegistrationService(
             @Value("${keycloak.url:http://localhost:9090}") String url,
             @Value("${keycloak.realm:Evolio}") String realm,
             @Value("${keycloak.registration.client-id:evolio-registration}") String clientId,
-            @Value("${keycloak.registration.client-secret}") String clientSecret) {
+            @Value("${keycloak.registration.client-secret}") String clientSecret,
+            ApplicationEventPublisher events) {
 
         this.realmUrl = url + "/realms/" + realm;
         this.adminUrl = url + "/admin/realms/" + realm;
         this.clientId = clientId;
         this.clientSecret = clientSecret;
+        this.events = events;
     }
 
     @Override
@@ -88,6 +92,8 @@ public class KeycloakRegistrationService implements RegistrationService {
         } catch (RestClientException e) {
             throw unavailable(e);
         }
+        // Compte créé : l'email de bienvenue part en arrière-plan (WelcomeEmailListener)
+        events.publishEvent(new AccountCreatedEvent(email, dto.firstName().trim()));
     }
 
     private String adminToken() {
