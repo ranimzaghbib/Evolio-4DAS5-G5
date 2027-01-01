@@ -1,0 +1,40 @@
+# quiz-service + sa propre base MySQL.
+# Lancer depuis ce dossier (Backend/quiz-service) :  docker compose up -d --build
+# Eureka, RabbitMQ et course-service tournent sur le PC : host.docker.internal = le PC vu depuis Docker.
+name: evolio-quiz
+
+services:
+  quiz-mysql:
+    image: mysql:8
+    container_name: quiz-mysql
+    environment:
+      MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+      MYSQL_DATABASE: quiz_db
+    volumes:
+      - quiz-data:/var/lib/mysql          # les données restent après un arrêt
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  quiz-service:
+    build:
+      context: ..                          # dossier Backend (le pom.xml parent y est)
+      dockerfile: quiz-service/Dockerfile
+    image: quiz-service
+    container_name: quiz-service
+    ports:
+      - "8089:8089"
+    environment:
+      DB_URL: jdbc:mysql://quiz-mysql:3306/quiz_db?createDatabaseIfNotExist=true
+      EUREKA_URL: http://host.docker.internal:8761/eureka/
+      EUREKA_INSTANCE_HOSTNAME: localhost
+      RABBITMQ_HOST: host.docker.internal
+    depends_on:
+      quiz-mysql:
+        condition: service_healthy         # attend que MySQL soit prêt
+    restart: unless-stopped
+
+volumes:
+  quiz-data:
