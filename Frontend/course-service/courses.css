@@ -176,8 +176,20 @@ a.cs-res:hover > .fa-arrow-up-right-from-square { opacity: 1; }
 .cs-add:hover { background: var(--mint); }
 #cs-add-module { margin-bottom: 28px; }
 
+/* Page Catégories */
+.cs-head-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+@media (min-width: 951px) { .cs-head-actions { flex-direction: column; } }
+.cs-cat-count { margin: 32px 0 14px; }
+.cs-cat-list { display: grid; gap: 10px; }
+.cs-cat-row { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border: 1.5px solid var(--line); border-radius: 18px; }
+.cs-cat-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.cs-cat-text small { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
+.cs-cat-row .btn { min-height: 0; padding: 9px 14px; font-size: 13px; cursor: pointer; }
+
 @media (max-width: 600px) {
   .cs-res-form { grid-template-columns: 1fr; }
+  .cs-cat-row { flex-wrap: wrap; }
+  .cs-cat-text { flex-basis: 100%; }
   .cs-form-grid { grid-template-columns: 1fr; }
   .cs-span2 { grid-column: span 1; }
 }

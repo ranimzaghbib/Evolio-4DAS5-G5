@@ -5,12 +5,13 @@
    Si le service est éteint, on bascule sur les cours d'exemple (shared/demo-courses.js). */
 (function () {
   const API_URL = 'http://localhost:8090/courses/api/courses';
+  const CATEGORIES_URL = 'http://localhost:8090/courses/api/categories';
   let cache = null;
 
   /* Catégories (GET /api/categories) : si ça échoute, les cours s'affichent quand même, sans catégorie. */
   async function loadCategories() {
     try {
-      const res = await fetch(API_URL.replace(/\/courses$/, '/categories'));
+      const res = await fetch(CATEGORIES_URL);
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const text = await res.text();
       if (!text) return [];
@@ -61,12 +62,12 @@
 
   /* Écriture dans course-service, avec le jeton de la personne connectée.
      course-service transmet ce jeton à UserService pour vérifier le formateur. */
-  async function send(method, path, payload) {
+  async function send(method, path, payload, url = API_URL) {
     const headers = { Authorization: 'Bearer ' + await window.EvolioAuth.token() };
     if (payload) headers['Content-Type'] = 'application/json';
     let res;
     try {
-      res = await fetch(API_URL + path, { method, headers, body: payload ? JSON.stringify(payload) : undefined });
+      res = await fetch(url + path, { method, headers, body: payload ? JSON.stringify(payload) : undefined });
     } catch (e) {
       throw new Error('Le service des cours ne répond pas. Vérifiez que la Gateway (port 8090) est lancée.');
     }
@@ -108,6 +109,12 @@
   /* Désarchivage — PATCH /api/courses/{id}/unarchive. Le cours redevient un brouillon. */
   const unarchiveCourse = (id) => send('PATCH', '/' + encodeURIComponent(id) + '/unarchive');
 
+  /* Catégories — POST, PUT et DELETE /api/categories. Corps : { name, description }.
+     Réponse 409 si le nom existe déjà, ou si on supprime une catégorie encore utilisée par un cours. */
+  const createCategory = (payload) => send('POST', '', payload, CATEGORIES_URL);
+  const updateCategory = (id, payload) => send('PUT', '/' + encodeURIComponent(id), payload, CATEGORIES_URL);
+  const deleteCategory = (id) => send('DELETE', '/' + encodeURIComponent(id), null, CATEGORIES_URL);
+
   const ICONS = {
     VIDEO: ['fa-circle-play', 'Vidéo'], PDF: ['fa-file-pdf', 'PDF'], DOCUMENT: ['fa-file-lines', 'Document'],
     LINK: ['fa-link', 'Lien'], PRESENTATION: ['fa-display', 'Présentation']
@@ -123,6 +130,9 @@
     publishCourse,
     archiveCourse,
     unarchiveCourse,
+    createCategory,
+    updateCategory,
+    deleteCategory,
     resourceMeta: (type) => ICONS[type] || ['fa-file', 'Ressource'],
     /* 0, 1, 2 : cycle de couleurs mint / corail / lavande (classes .tone-0..2) */
     tone: (i) => i % 3,
