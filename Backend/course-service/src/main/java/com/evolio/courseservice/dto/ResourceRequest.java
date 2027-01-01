@@ -10,6 +10,6 @@ public record ResourceRequest(
         String description,
         @NotNull(message = "Le type de ressource est obligatoire") ResourceType type,
         @NotBlank(message = "L'URL de la ressource est obligatoire") String url,
-        @PositiveOrZero Integer position
+        @PositiveOrZero(message = "La position doit être positive ou nulle") Integer position
 ) {
 }
