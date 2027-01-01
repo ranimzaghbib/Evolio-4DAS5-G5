@@ -33,6 +33,7 @@ public class SecurityConfig {
                         .pathMatchers(org.springframework.http.HttpMethod.GET, "/users/api/users/*/photo").permitAll()
                         // Catalogue des cours : lecture publique ; créer, modifier et supprimer demandent un jeton
                         .pathMatchers(org.springframework.http.HttpMethod.GET, "/courses/api/courses/**", "/courses/api/categories/**").permitAll()
+                        .pathMatchers(org.springframework.http.HttpMethod.GET, "/courses/swagger-ui/**", "/courses/v3/api-docs/**").permitAll()
                         // Enrollment : microservice sans Keycloak (learnerId manuel, pas d'authentification)
                         .pathMatchers("/enrollments/**").permitAll()
                         .pathMatchers("/quizzes/swagger-ui.html", "/quizzes/swagger-ui/**", "/quizzes/v3/api-docs/**").permitAll()
