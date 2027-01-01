@@ -21,6 +21,50 @@
   const OIDC = CONFIG.url + '/realms/' + CONFIG.realm + '/protocol/openid-connect';
   const KEY = 'evolio.session';
 
+  /* ---------------- disponibilité de Keycloak ----------------
+     Après un redémarrage de Docker, Keycloak met environ 20 s à être prêt.
+     Pendant ce temps le navigateur ne peut pas le joindre : on attend qu'il
+     réponde (au plus 60 s) au lieu d'afficher tout de suite une erreur. */
+  const DISCOVERY = CONFIG.url + '/realms/' + CONFIG.realm + '/.well-known/openid-configuration';
+  const KEYCLOAK_WAIT_MS = 60000;
+  const UNREACHABLE = 'Le service de connexion (Keycloak, port 9090) est injoignable. Ouvrez Docker Desktop, puis lancez Evolio : .\\start-evolio.ps1';
+  const NO_REALM = 'Keycloak répond, mais le realm « Evolio » est introuvable. Vérifiez Backend/keycloak/import.';
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  /* 'up' (prêt) | 'starting' (répond mais pas encore prêt) | 'down' (injoignable) | 'norealm' */
+  async function probeKeycloak() {
+    try {
+      const res = await fetch(DISCOVERY, { cache: 'no-store' });
+      if (res.ok) return 'up';
+      return res.status === 404 ? 'norealm' : 'starting';
+    } catch (e) {
+      return 'down';
+    }
+  }
+
+  /* Résout quand Keycloak est prêt, échoue après KEYCLOAK_WAIT_MS.
+     onWait(secondes écoulées) est appelé pendant l'attente. Une seule attente partagée. */
+  let waitingKeycloak = null;
+  const waitListeners = new Set();
+  function keycloakReady(onWait) {
+    if (!waitingKeycloak) {
+      waitingKeycloak = (async () => {
+        const startedAt = Date.now();
+        for (;;) {
+          const state = await probeKeycloak();
+          if (state === 'up') return;
+          if (state === 'norealm') throw new Error(NO_REALM);
+          const elapsed = Date.now() - startedAt;
+          if (elapsed > KEYCLOAK_WAIT_MS) throw new Error(UNREACHABLE);
+          waitListeners.forEach((fn) => fn(Math.round(elapsed / 1000)));
+          await sleep(2000);
+        }
+      })().finally(() => { waitingKeycloak = null; waitListeners.clear(); });
+    }
+    if (onWait) waitListeners.add(onWait);
+    return waitingKeycloak;
+  }
+
   let access = null;   // { token, exp, parsed }
   let refreshing = null;
   let starting = null;
@@ -77,14 +121,17 @@
   /* Appel au point d'accès "token" de Keycloak */
   async function tokenRequest(params) {
     let res;
-    try {
-      res = await fetch(OIDC + '/token', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({ client_id: CONFIG.clientId, ...params })
-      });
-    } catch (e) {
-      throw new Error('Impossible de joindre le serveur de connexion. Vérifiez que Keycloak est lancé (port 9090).');
+    for (let attempt = 0; !res; attempt++) {
+      try {
+        res = await fetch(OIDC + '/token', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({ client_id: CONFIG.clientId, ...params })
+        });
+      } catch (e) {
+        if (attempt) throw new Error(UNREACHABLE);
+        await keycloakReady(); // Keycloak démarre peut-être : on attend qu'il soit prêt, puis on réessaie une fois
+      }
     }
     const data = await res.json().catch(() => ({}));
     if (res.ok) return data;
@@ -371,6 +418,54 @@
       const card = dialog.querySelector('.evl-card');
       const view = dialog.querySelector('.evl-view');
       let success = false;
+      let closed = false;
+
+      /* Le formulaire reste bloqué tant que Keycloak n'est pas prêt */
+      let kc = 'checking';   // checking | up | waiting | down
+      let kcMessage = '';
+      let kcSeconds = 0;
+      function applyGate() {
+        const box = view.querySelector('.evl-wait');
+        const submit = view.querySelector('form .evl-submit');
+        if (!box || !submit) return; // vue « email envoyé »
+        if (kc === 'up') {
+          box.hidden = true;
+          if (submit.dataset.gate) { submit.disabled = false; delete submit.dataset.gate; }
+          return;
+        }
+        submit.disabled = true;
+        submit.dataset.gate = '1';
+        if (kc === 'checking') { box.hidden = true; return; } // vérification rapide : rien à afficher
+        box.hidden = false;
+        box.classList.toggle('is-down', kc === 'down');
+        if (kc === 'down') {
+          box.innerHTML = `<i class="fa-solid fa-plug-circle-xmark" aria-hidden="true"></i>
+            <span>${esc(kcMessage)} <button type="button" class="evl-link evl-retry">Réessayer</button></span>`;
+          box.querySelector('.evl-retry').addEventListener('click', gate);
+        } else if (!box.querySelector('.evl-wait-time')) {
+          box.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i>
+            <span><strong>Le service de connexion démarre…</strong> Le formulaire s'activera tout seul dès qu'il sera prêt (environ 20 secondes).
+            <span class="evl-wait-time" aria-hidden="true"></span></span>`;
+        }
+        const time = box.querySelector('.evl-wait-time');
+        if (time) time.textContent = kcSeconds ? kcSeconds + ' s' : '';
+      }
+      async function gate() {
+        kc = 'checking';
+        applyGate();
+        if (await probeKeycloak() === 'up') { kc = 'up'; return applyGate(); }
+        kc = 'waiting';
+        kcSeconds = 0;
+        applyGate();
+        try {
+          await keycloakReady((s) => { if (!closed && kc === 'waiting') { kcSeconds = s; applyGate(); } });
+          kc = 'up';
+        } catch (e) {
+          kc = 'down';
+          kcMessage = e.message;
+        }
+        if (!closed) applyGate();
+      }
 
       function show(name, keep = {}) {
         mode = name;
@@ -382,6 +477,7 @@
           <p class="evl-sub">${v.sub}</p>
           ${notice ? `<div class="evl-notice" role="status"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span>${esc(notice)}</span></div>` : ''}
           <form novalidate>
+            <div class="evl-wait" role="status" hidden></div>
             <div class="evl-error" role="alert" hidden><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span></span></div>
             ${v.fields()}
             <button type="submit" class="btn btn-primary evl-submit">${v.submit} <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
@@ -470,6 +566,7 @@
           view.querySelector('button').focus();
         }
         const input = (name) => form.elements[name];
+        applyGate();
 
         form.addEventListener('submit', async (e) => {
           e.preventDefault();
@@ -515,6 +612,7 @@
       dialog.querySelector('.evl-close').addEventListener('click', () => dialog.close());
       dialog.addEventListener('mousedown', (e) => { if (e.target === dialog) dialog.close(); }); // clic hors de la carte
       dialog.addEventListener('close', () => {
+        closed = true;
         dialog.remove();
         openPromise = null;
         resolve(success);
@@ -523,6 +621,7 @@
       document.body.append(dialog);
       dialog.showModal();
       show(mode);
+      gate();
     });
     return openPromise;
   }

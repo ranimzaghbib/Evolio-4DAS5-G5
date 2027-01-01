@@ -34,7 +34,7 @@ echo.
 echo IMPORTANT :
 echo 1. Assurez-vous que MySQL est demarre dans XAMPP
 echo 2. Ouvrez XAMPP Control Panel et demarrez MySQL
-echo 3. Demarrez Keycloak : docker compose up -d --wait (dossier Backend\keycloak)
+echo 3. Demarrez Keycloak : .\start-evolio.ps1 (a la racine du projet)
 echo 4. Attendez que le message "Started UserServiceApplication" s'affiche
 echo.
 echo Appuyez sur une touche pour continuer...
