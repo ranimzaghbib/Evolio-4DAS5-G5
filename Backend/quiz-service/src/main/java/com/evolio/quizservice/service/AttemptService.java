@@ -1,5 +1,7 @@
 package com.evolio.quizservice.service;
 
+import com.evolio.quizservice.client.CourseClient;
+import com.evolio.quizservice.client.CourseDTO;
 import com.evolio.quizservice.dto.AnswerRequest;
 import com.evolio.quizservice.dto.SubmitAttemptRequest;
 import com.evolio.quizservice.entity.Attempt;
@@ -8,6 +10,7 @@ import com.evolio.quizservice.entity.Question;
 import com.evolio.quizservice.entity.Quiz;
 import com.evolio.quizservice.entity.StudentAnswer;
 import com.evolio.quizservice.repository.AttemptRepository;
+import feign.FeignException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -29,6 +32,7 @@ public class AttemptService {
 
     private final AttemptRepository attemptRepository;
     private final QuizService quizService;
+    private final CourseClient courseClient;
 
     /**
      * Corrige les réponses d'un étudiant : le score est la somme des points des questions
@@ -36,6 +40,7 @@ public class AttemptService {
      */
     public Attempt submit(Long quizId, SubmitAttemptRequest request) {
         Quiz quiz = quizService.findById(quizId);
+        checkCoursePublished(quiz.getCourseId());
         Map<Long, Question> questions = quiz.getQuestions().stream()
                 .collect(Collectors.toMap(Question::getId, Function.identity()));
 
@@ -71,6 +76,29 @@ public class AttemptService {
         attempt.setScore(score);
         attempt.setPassed(quiz.getPassingScore() == null || score >= quiz.getPassingScore());
         return attemptRepository.save(attempt);
+    }
+
+    /**
+     * Communication synchrone (OpenFeign) : avant d'enregistrer une tentative, on demande
+     * à course-service si le cours du quiz est publié. Un cours en brouillon (DRAFT),
+     * archivé (ARCHIVED) ou supprimé ne peut pas être joué.
+     */
+    private void checkCoursePublished(String courseId) {
+        CourseDTO course;
+        try {
+            course = courseClient.getCourseById(courseId);
+        } catch (FeignException.NotFound e) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Le cours de ce quiz n'existe plus : la tentative ne peut pas être enregistrée");
+        } catch (FeignException | IllegalStateException e) {
+            // course-service arrêté ou absent d'Eureka
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "Impossible de vérifier le cours : course-service ne répond pas");
+        }
+        if (!"PUBLISHED".equals(course.getStatus())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Le cours n'est pas publié : le quiz ne peut pas être passé");
+        }
     }
 
     private boolean isCorrect(Question question, Long selectedOptionId) {
