@@ -35,6 +35,7 @@ public class SecurityConfig {
                         .pathMatchers(org.springframework.http.HttpMethod.GET, "/courses/api/courses/**", "/courses/api/categories/**").permitAll()
                         // Enrollment : microservice sans Keycloak (learnerId manuel, pas d'authentification)
                         .pathMatchers("/enrollments/**").permitAll()
+                        .pathMatchers("/quizzes/swagger-ui.html", "/quizzes/swagger-ui/**", "/quizzes/v3/api-docs/**").permitAll()
                         .anyExchange().authenticated()
                 )
 
