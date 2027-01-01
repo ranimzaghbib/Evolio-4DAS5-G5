@@ -18,6 +18,10 @@
       "value": ""
     },
     {
+      "key": "categoryName",
+      "value": ""
+    },
+    {
       "key": "courseId",
       "value": ""
     },
@@ -106,7 +110,53 @@
                   "pm.test(\"Statut 201\", () => pm.response.to.have.status(201));",
                   "const c = pm.response.json();",
                   "pm.test(\"id généré\", () => pm.expect(c.id).to.be.a(\"string\"));",
-                  "pm.collectionVariables.set(\"categoryId\", c.id);"
+                  "pm.collectionVariables.set(\"categoryId\", c.id);",
+                  "pm.collectionVariables.set(\"categoryName\", c.name);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST - Catégorie en double (409)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:8082/api/categories",
+              "host": [
+                "localhost"
+              ],
+              "path": [
+                "api",
+                "categories"
+              ],
+              "protocol": "http",
+              "port": "8082"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{categoryName}}\",\n  \"description\": \"Cours de développement web\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Le champ name est nommé\", () => pm.expect(pm.response.json().errors).to.have.property(\"name\"));"
                 ]
               }
             }
@@ -531,7 +581,7 @@
           ]
         },
         {
-          "name": "PUT - Modifier un cours archivé (400)",
+          "name": "PUT - Modifier un cours archivé (409)",
           "request": {
             "method": "PUT",
             "header": [
@@ -569,7 +619,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Statut 400\", () => pm.response.to.have.status(400));"
+                  "pm.test(\"Statut 409\", () => pm.response.to.have.status(409));"
                 ]
               }
             }
@@ -919,7 +969,7 @@
       "name": "5. Suppression",
       "item": [
         {
-          "name": "DELETE - Catégorie utilisée (400)",
+          "name": "DELETE - Catégorie utilisée (409)",
           "request": {
             "method": "DELETE",
             "header": [],
@@ -943,7 +993,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Statut 400\", () => pm.response.to.have.status(400));"
+                  "pm.test(\"Statut 409\", () => pm.response.to.have.status(409));"
                 ]
               }
             }

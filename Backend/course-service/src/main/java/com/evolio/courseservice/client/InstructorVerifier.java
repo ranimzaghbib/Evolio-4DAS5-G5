@@ -1,5 +1,6 @@
 package com.evolio.courseservice.client;
 
+import com.evolio.courseservice.exception.InvalidFieldException;
 import feign.FeignException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -21,7 +22,7 @@ public class InstructorVerifier {
         try {
             user = userClient.getUserById(instructorId);
         } catch (FeignException.NotFound e) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Formateur inexistant : " + instructorId);
+            throw new InvalidFieldException(HttpStatus.BAD_REQUEST, "instructorId", "Formateur inexistant : " + instructorId);
         } catch (FeignException.Unauthorized e) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Connectez-vous pour enregistrer un cours");
         } catch (FeignException.Forbidden e) {
@@ -33,7 +34,7 @@ public class InstructorVerifier {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "UserService est indisponible, réessayez plus tard");
         }
         if (user == null || !"ACTIF".equals(user.statut())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Le compte du formateur n'est pas actif");
+            throw new InvalidFieldException(HttpStatus.BAD_REQUEST, "instructorId", "Le compte du formateur n'est pas actif");
         }
     }
 }

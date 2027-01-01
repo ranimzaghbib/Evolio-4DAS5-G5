@@ -34,10 +34,14 @@
            quand la réponse est vide ou tronquée. */
         const text = await res.text();
         const data = text ? JSON.parse(text) : [];
-        const list = (Array.isArray(data) ? data : []).filter((c) => c.status === 'PUBLISHED');
-        return { courses: list, categories: await loadCategories(), demo: false };
+        const all = Array.isArray(data) ? data : [];
+        /* courses : le catalogue (cours publiés). hidden : brouillons et cours archivés,
+           affichés seulement à leur formateur (page "Mes cours"). */
+        const courses = all.filter((c) => c.status === 'PUBLISHED');
+        const hidden = all.filter((c) => c.status !== 'PUBLISHED');
+        return { courses, hidden, categories: await loadCategories(), demo: false };
       } catch (e) {
-        return { courses: window.EVOLIO_DEMO_COURSES || [], categories: window.EVOLIO_DEMO_CATEGORIES || [], demo: true };
+        return { courses: window.EVOLIO_DEMO_COURSES || [], hidden: [], categories: window.EVOLIO_DEMO_CATEGORIES || [], demo: true };
       }
     })();
     return cache;
@@ -70,9 +74,10 @@
     const body = text ? JSON.parse(text) : null;
     if (!res.ok) {
       const err = new Error(
-        (body && body.message) || MESSAGES[res.status] || (body && body.error) || 'Erreur HTTP ' + res.status
+        (body && (body.detail || body.message)) || MESSAGES[res.status] || (body && body.error) || 'Erreur HTTP ' + res.status
       );
       err.httpStatus = res.status;
+      err.fields = (body && body.errors) || {}; // { champ : message }, rempli par course-service
       throw err;
     }
     resetCache();
@@ -96,6 +101,13 @@
      Le backend exige au moins un module. Retourne le cours publié. */
   const publishCourse = (id) => send('PATCH', '/' + encodeURIComponent(id) + '/publish');
 
+  /* Archivage d'un cours — PATCH /api/courses/{id}/archive.
+     Le cours n'est plus visible ; course-service envoie CourseUnpublished dans RabbitMQ. */
+  const archiveCourse = (id) => send('PATCH', '/' + encodeURIComponent(id) + '/archive');
+
+  /* Désarchivage — PATCH /api/courses/{id}/unarchive. Le cours redevient un brouillon. */
+  const unarchiveCourse = (id) => send('PATCH', '/' + encodeURIComponent(id) + '/unarchive');
+
   const ICONS = {
     VIDEO: ['fa-circle-play', 'Vidéo'], PDF: ['fa-file-pdf', 'PDF'], DOCUMENT: ['fa-file-lines', 'Document'],
     LINK: ['fa-link', 'Lien'], PRESENTATION: ['fa-display', 'Présentation']
@@ -109,6 +121,8 @@
     updateCourse,
     deleteCourse,
     publishCourse,
+    archiveCourse,
+    unarchiveCourse,
     resourceMeta: (type) => ICONS[type] || ['fa-file', 'Ressource'],
     /* 0, 1, 2 : cycle de couleurs mint / corail / lavande (classes .tone-0..2) */
     tone: (i) => i % 3,

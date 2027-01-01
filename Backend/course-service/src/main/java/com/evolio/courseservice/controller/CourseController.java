@@ -54,4 +54,9 @@ public class CourseController {
     public Course archive(@PathVariable String id) {
         return courseService.archive(id);
     }
+
+    @PatchMapping("/{id}/unarchive")
+    public Course unarchive(@PathVariable String id) {
+        return courseService.unarchive(id);
+    }
 }

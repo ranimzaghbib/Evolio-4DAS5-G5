@@ -8,6 +8,7 @@ import com.evolio.courseservice.entity.Course;
 import com.evolio.courseservice.entity.CourseStatus;
 import com.evolio.courseservice.entity.Module;
 import com.evolio.courseservice.entity.Resource;
+import com.evolio.courseservice.exception.InvalidFieldException;
 import com.evolio.courseservice.messaging.CourseEvent;
 import com.evolio.courseservice.messaging.CourseEventPublisher;
 import com.evolio.courseservice.repository.CategoryRepository;
@@ -61,7 +62,7 @@ public class CourseService {
     public Course update(String id, CourseRequest request) {
         Course course = findById(id);
         if (course.getStatus() == CourseStatus.ARCHIVED) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Un cours archivé ne peut plus être modifié");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Un cours archivé ne peut plus être modifié");
         }
         apply(course, request);
         Course saved = courseRepository.save(course);
@@ -80,30 +81,50 @@ public class CourseService {
     public Course publish(String id) {
         Course course = findById(id);
         if (course.getStatus() == CourseStatus.ARCHIVED) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Un cours archivé ne peut pas être publié");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Un cours archivé ne peut pas être publié");
         }
         if (course.getStatus() == CourseStatus.PUBLISHED) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Le cours est déjà publié");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Le cours est déjà publié");
         }
         if (course.getModules() == null || course.getModules().isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Un cours doit contenir au moins un module pour être publié");
+            throw new InvalidFieldException(HttpStatus.BAD_REQUEST, "modules", "Un cours doit contenir au moins un module pour être publié");
         }
         course.setStatus(CourseStatus.PUBLISHED);
-        return courseRepository.save(course);
+        Course saved = courseRepository.save(course);
+        // Asynchrone : on annonce que le cours est disponible
+        eventPublisher.publish(CourseEvent.published(saved));
+        return saved;
     }
 
     public Course archive(String id) {
         Course course = findById(id);
         if (course.getStatus() == CourseStatus.ARCHIVED) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Le cours est déjà archivé");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Le cours est déjà archivé");
         }
+        boolean wasPublished = course.getStatus() == CourseStatus.PUBLISHED;
         course.setStatus(CourseStatus.ARCHIVED);
+        Course saved = courseRepository.save(course);
+        // Asynchrone : on annonce que le cours n'est plus disponible (un brouillon n'a jamais été annoncé)
+        if (wasPublished) {
+            eventPublisher.publish(CourseEvent.unpublished(saved));
+        }
+        return saved;
+    }
+
+    // Un cours désarchivé redevient un brouillon : le formateur le vérifie, puis le publie.
+    // Aucun événement ici : CoursePublished part au moment de la publication.
+    public Course unarchive(String id) {
+        Course course = findById(id);
+        if (course.getStatus() != CourseStatus.ARCHIVED) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Seul un cours archivé peut être désarchivé");
+        }
+        course.setStatus(CourseStatus.DRAFT);
         return courseRepository.save(course);
     }
 
     private void apply(Course course, CourseRequest request) {
         if (request.categoryId() != null && !categoryRepository.existsById(request.categoryId())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Catégorie inexistante : " + request.categoryId());
+            throw new InvalidFieldException(HttpStatus.BAD_REQUEST, "categoryId", "Catégorie inexistante : " + request.categoryId());
         }
         // Appel synchrone (OpenFeign) à UserService, seulement si le formateur est nouveau ou a changé
         if (!request.instructorId().equals(course.getInstructorId())) {

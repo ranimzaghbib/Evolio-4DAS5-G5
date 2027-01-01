@@ -10,13 +10,16 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 // Communication ASYNCHRONE avec quiz-service, dans les deux sens :
-//   ENVOI     : course-service publie dans "course.exchange" (clés "course.updated" et "course.deleted")
+//   ENVOI     : course-service publie dans "course.exchange" (clés "course.published",
+//               "course.updated", "course.unpublished" et "course.deleted")
 //   RÉCEPTION : course-service lit deux files reliées à "quiz.exchange"
 //               "course.quiz-created.queue" (clé "quiz.created") et "course.quiz-deleted.queue" (clé "quiz.deleted")
 @Configuration
 public class RabbitConfig {
 
     public static final String COURSE_EXCHANGE = "course.exchange";
+    public static final String COURSE_PUBLISHED_KEY = "course.published";
+    public static final String COURSE_UNPUBLISHED_KEY = "course.unpublished";
     public static final String COURSE_UPDATED_KEY = "course.updated";
     public static final String COURSE_DELETED_KEY = "course.deleted";
 
