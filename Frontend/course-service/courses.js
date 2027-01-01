@@ -5,6 +5,7 @@
    - ?id=<identifiant>   : détail du cours (modules + ressources)
    - ?create=1           : création d'un cours (gratuit ou payant)
    - ?edit=<identifiant> : modification d'un cours
+   - ?categories=1       : ajouter, modifier et supprimer les catégories
    Modifier / Archiver / Supprimer : visibles pour le formateur du cours et l'ADMIN.
    Données : shared/courses-api.js
    ========================================================== */
@@ -51,6 +52,9 @@
 
   /* Les anciens cours (formateur "1") n'ont pas de vrai propriétaire : toute personne connectée peut les gérer */
   const canManage = (c, user) => Boolean(user) && (user.isAdmin || c.instructorId === user.id || !isUserId(c.instructorId));
+
+  /* Catégories : partagées par tous les cours. Pour l'instant, toute personne connectée peut les gérer. */
+  const canManageCategories = (user) => Boolean(user);
 
   /* Cours non publiés que la personne connectée peut gérer */
   const mine = (hidden, user) => hidden.filter((c) => canManage(c, user));
@@ -164,14 +168,24 @@
           <i class="fa-solid fa-magnifying-glass"></i>
           <input id="cs-q" type="search" placeholder="Rechercher un cours…" autocomplete="off">
         </label>
+        <div class="cs-head-actions">
         <a class="btn btn-primary" href="index.html?create=1" id="cs-new-course" style="white-space:nowrap;">
           <i class="fa-solid fa-plus"></i> Nouveau cours
         </a>
+        <a class="btn btn-light" href="index.html?categories=1" id="cs-open-categories" style="white-space:nowrap; display:none;">
+          <i class="fa-solid fa-folder"></i> Catégories
+        </a>
+        </div>
       </div>
       <div id="cs-banner"></div>
       <div class="cs-filters" id="cs-status" role="group" aria-label="Filtrer par statut"></div>
       <div class="cs-filters" id="cs-filters" role="group" aria-label="Filtrer par catégorie"></div>
       <div class="cs-grid" id="cs-grid"><div class="cs-skel"></div><div class="cs-skel"></div><div class="cs-skel"></div></div>`;
+
+    me().then((user) => {
+      const link = document.getElementById('cs-open-categories');
+      if (link && canManageCategories(user)) link.style.display = '';
+    });
 
     const { courses, hidden, categories, demo } = await API.load();
     document.getElementById('cs-banner').innerHTML = demo ? demoBanner() : '';
@@ -437,7 +451,7 @@
             <select id="cs-cat" class="cs-input">
               ${catOptions || '<option value="">Aucune catégorie disponible</option>'}
             </select>
-            <span class="cs-hint">La catégorie doit exister dans Course Service.</span>
+            <span class="cs-hint">${cats.length ? 'Les catégories se gèrent dans « Mes cours » → « Catégories ».' : '<a href="index.html?categories=1"><strong>Ajouter une catégorie</strong></a>'}</span>
           </div>
           <div class="cs-field">
             <label for="cs-level">Niveau</label>
@@ -584,6 +598,121 @@
         <p style="margin-top:22px"><a class="btn btn-primary" href="index.html"><i class="fa-solid fa-arrow-left"></i> Retour à mes cours</a></p></div>`;
   }
 
+  /* ---------------- CATÉGORIES ---------------- */
+  /* Un seul formulaire, pour ajouter ou modifier, et la liste en dessous */
+  async function renderCategories(message) {
+    document.title = 'Catégories — Evolio';
+    const [{ categories, demo }, user] = await Promise.all([API.load(), me()]);
+    const back = '<a class="cs-back" href="index.html"><i class="fa-solid fa-arrow-left"></i> Tous mes cours</a>';
+    if (demo || !canManageCategories(user)) {
+      app.innerHTML = back + (demo ? demoBanner() : `<div class="cs-empty"><i class="fa-solid fa-lock"></i>
+        <h3>Connexion nécessaire</h3><p>Connectez-vous pour gérer les catégories. UserService et la Gateway doivent être lancés.</p></div>`);
+      return;
+    }
+
+    const list = categories.slice().sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+    app.innerHTML = `
+      ${back}
+      <div class="cs-panel">
+        <h2 id="cs-cat-title"></h2>
+        <p>Une catégorie sert à classer les cours. Si vous changez son nom, il change aussi sur ses cours.</p>
+        <form id="cs-cat-form" novalidate>
+          <div class="cs-form-grid">
+            <div class="cs-field cs-span2">
+              <label for="cs-cat-name">Nom <span class="cs-req">*</span></label>
+              <input id="cs-cat-name" class="cs-input" type="text" maxlength="100" placeholder="ex. Développement web" autocomplete="off">
+            </div>
+            <div class="cs-field cs-span2">
+              <label for="cs-cat-desc">Description</label>
+              <textarea id="cs-cat-desc" class="cs-input" rows="2" maxlength="1000" placeholder="Facultatif"></textarea>
+            </div>
+          </div>
+          <div class="cs-form-actions">
+            <button type="submit" id="cs-cat-save" class="btn btn-primary"></button>
+            <button type="button" id="cs-cat-cancel" class="btn btn-light">Annuler</button>
+          </div>
+        </form>
+        <div id="cs-cat-msg" class="cs-create-msg" role="status" style="display:none;"></div>
+
+        <h3 class="cs-form-title cs-cat-count">${list.length ? plural(list.length, 'catégorie') : 'Aucune catégorie pour le moment'}</h3>
+        <div class="cs-cat-list">${list.map((k) => `
+          <div class="cs-cat-row" data-id="${esc(k.id)}">
+            <div class="cs-cat-text"><strong>${esc(k.name)}</strong>${k.description ? `<small>${esc(k.description)}</small>` : ''}</div>
+            <button type="button" class="btn btn-light" data-cat-act="edit" aria-label="Modifier ${esc(k.name)}"><i class="fa-solid fa-pen"></i> Modifier</button>
+            <button type="button" class="btn btn-light cs-delete" data-cat-act="delete" aria-label="Supprimer ${esc(k.name)}"><i class="fa-solid fa-trash"></i> Supprimer</button>
+          </div>`).join('')}</div>
+      </div>`;
+
+    const $ = (name) => document.getElementById('cs-cat-' + name);
+    const nameEl = $('name');
+    const descEl = $('desc');
+    const fields = { name: nameEl, description: descEl };
+    let editing = null; // catégorie en cours de modification, ou null pour un ajout
+
+    const show = (text, cls) => {
+      $('msg').className = 'cs-create-msg ' + cls;
+      $('msg').textContent = text;
+      $('msg').style.display = 'flex';
+    };
+    function startForm(category) {
+      editing = category;
+      $('title').textContent = category ? 'Modifier la catégorie' : 'Ajouter une catégorie';
+      $('save').textContent = category ? 'Enregistrer' : 'Ajouter';
+      $('cancel').style.display = category ? '' : 'none';
+      nameEl.value = category ? category.name : '';
+      descEl.value = (category && category.description) || '';
+      Object.values(fields).forEach(clearFieldError);
+      $('msg').style.display = 'none';
+      nameEl.focus();
+    }
+
+    startForm(null);
+    if (message) show(message, 'success');
+    Object.values(fields).forEach((el) => el.addEventListener('input', () => clearFieldError(el)));
+    $('cancel').addEventListener('click', () => startForm(null));
+
+    $('form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      Object.values(fields).forEach(clearFieldError);
+      $('msg').style.display = 'none';
+      const payload = { name: nameEl.value.trim(), description: descEl.value.trim() || null };
+      if (!payload.name) { showFieldError(nameEl, 'Le nom est obligatoire.'); nameEl.focus(); return; }
+      $('save').disabled = true;
+      try {
+        if (editing) await API.updateCategory(editing.id, payload);
+        else await API.createCategory(payload);
+        await renderCategories(editing ? 'Catégorie modifiée.' : 'Catégorie ajoutée.');
+      } catch (err) {
+        $('save').disabled = false;
+        /* Champ nommé par course-service (ex. nom déjà utilisé) : message sous ce champ */
+        const known = Object.entries(err.fields || {}).filter(([field]) => fields[field]);
+        known.forEach(([field, text]) => showFieldError(fields[field], text));
+        if (!known.length) show(err.message, 'error');
+      }
+    });
+
+    app.querySelector('.cs-cat-list').addEventListener('click', async (e) => {
+      const btn = e.target.closest('[data-cat-act]');
+      if (!btn) return;
+      const category = list.find((k) => String(k.id) === btn.closest('.cs-cat-row').dataset.id);
+      if (btn.dataset.catAct === 'edit') {
+        startForm(category);
+        $('title').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+      }
+      if (!confirm(`Supprimer la catégorie « ${category.name} » ?`)) return;
+      btn.disabled = true;
+      try {
+        await API.deleteCategory(category.id);
+        await renderCategories('Catégorie supprimée.');
+      } catch (err) {
+        btn.disabled = false;
+        show(err.message, 'error');
+        $('msg').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    });
+  }
+
   /* ---------------- DÉTAIL ---------------- */
   function moduleHtml(m, i) {
     const list = (m.resources || []).slice().sort((a, b) => (a.position || 0) - (b.position || 0));
@@ -700,6 +829,8 @@
     renderForm(edit);
   } else if (create !== null) {
     renderForm();
+  } else if (params.get('categories') !== null) {
+    renderCategories();
   } else {
     renderList();
   }
