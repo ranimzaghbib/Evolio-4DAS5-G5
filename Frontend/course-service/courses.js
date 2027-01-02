@@ -277,7 +277,11 @@
       <div class="cs-res-form" data-description="${esc(r.description)}">
         <select class="cs-input" data-f="type" aria-label="Type de la ressource">${optionsHtml(RESOURCE_TYPES, r.type)}</select>
         <input class="cs-input" data-f="title" type="text" value="${esc(r.title)}" placeholder="Titre de la ressource" aria-label="Titre de la ressource" autocomplete="off">
-        <input class="cs-input" data-f="url" type="url" value="${esc(r.url)}" placeholder="https://…" aria-label="Lien de la ressource" autocomplete="off">
+        <div>
+          <input class="cs-input" data-f="url" type="url" value="${esc(r.url)}" placeholder="https://…" aria-label="Lien de la ressource" autocomplete="off" ${API.isFile(r.url) ? 'style="display:none"' : ''}>
+          <span class="cs-hint" data-file-state role="status">${API.isFile(r.url) ? 'Fichier enregistré' : ''}</span>
+          <button type="button" class="cs-icon-btn" style="color:var(--teal)" data-act="pick-file"><i class="fa-solid fa-upload"></i> <span>${API.isFile(r.url) ? 'Changer de fichier' : 'Choisir un fichier de mon PC'}</span></button>
+        </div>
         <button type="button" class="cs-icon-btn" data-act="del-resource" aria-label="Retirer cette ressource"><i class="fa-solid fa-xmark"></i> <span>Retirer</span></button>
       </div>`;
   }
@@ -294,6 +298,44 @@
         <div class="cs-res-forms">${byPosition(m.resources).map(resourceFormHtml).join('')}</div>
         <button type="button" class="cs-add" data-act="add-resource"><i class="fa-solid fa-plus"></i> Ajouter une ressource</button>
       </div>`;
+  }
+
+  /* Ouvre le choix de fichier, envoie le PDF ou la vidéo, puis remplit la ressource */
+  function pickFile(row) {
+    const field = (name) => row.querySelector(`[data-f="${name}"]`);
+    const state = row.querySelector('[data-file-state]');
+    const button = row.querySelector('[data-act="pick-file"]');
+    const submit = document.getElementById('cs-submit-course');
+    const picker = document.createElement('input');
+    picker.type = 'file';
+    picker.accept = 'application/pdf,video/mp4,video/webm';
+    picker.addEventListener('change', async () => {
+      const file = picker.files[0];
+      if (!file) return;
+      clearFieldError(field('url'));
+      state.textContent = `Envoi de ${file.name}…`;
+      button.disabled = true;
+      button.classList.add('is-uploading');
+      submit.disabled = true;
+      try {
+        field('url').value = await API.uploadFile(file);
+        field('url').style.display = 'none';
+        field('type').value = file.type === 'application/pdf' ? 'PDF' : 'VIDEO';
+        if (!field('title').value.trim()) {
+          field('title').value = file.name.replace(/\.[^.]+$/, '');
+          clearFieldError(field('title'));
+        }
+        state.textContent = '✓ ' + file.name;
+        button.querySelector('span').textContent = 'Changer de fichier';
+      } catch (err) {
+        state.textContent = '';
+        showFieldError(field('url'), err.message);
+      }
+      button.disabled = false;
+      button.classList.remove('is-uploading');
+      submit.disabled = Boolean(document.querySelector('.is-uploading')); // un autre envoi est peut-être en cours
+    });
+    picker.click();
   }
 
   /* Boutons Ajouter / Retirer de la zone #cs-modules */
@@ -313,6 +355,8 @@
         const list = mod.querySelector('.cs-res-forms');
         list.insertAdjacentHTML('beforeend', resourceFormHtml());
         list.lastElementChild.querySelector('[data-f="title"]').focus();
+      } else if (btn.dataset.act === 'pick-file') {
+        pickFile(btn.closest('.cs-res-form'));
       } else if (btn.dataset.act === 'del-resource') {
         btn.closest('.cs-res-form').remove();
       } else {
@@ -393,7 +437,7 @@
       if (!value(mod, 'module-title')) problems.push([input(mod, 'module-title'), 'Le titre du module est obligatoire.']);
       for (const row of filledResources(mod)) {
         if (!value(row, 'title')) problems.push([input(row, 'title'), 'Le titre de la ressource est obligatoire.']);
-        if (!/^https?:\/\/\S+$/i.test(value(row, 'url'))) problems.push([input(row, 'url'), 'Le lien doit commencer par http:// ou https://.']);
+        if (!API.isFile(value(row, 'url')) && !/^https?:\/\/\S+$/i.test(value(row, 'url'))) problems.push([input(row, 'url'), 'Choisissez un fichier, ou un lien qui commence par http:// ou https://.']);
       }
     }
     return problems;
@@ -482,7 +526,7 @@
         </div>
 
         <h3 class="cs-form-title">Modules et ressources <span class="cs-req">*</span></h3>
-        <span class="cs-hint">Au moins un module pour un cours publié. Une ressource est un lien vers une vidéo, un PDF, un document…</span>
+        <span class="cs-hint">Au moins un module pour un cours publié. Une ressource est un lien, ou un fichier de votre PC : PDF ou vidéo (MP4, WebM), 200 Mo maximum.</span>
         <div id="cs-modules" class="cs-mod-forms">${(course ? byPosition(course.modules) : [{}]).map(moduleFormHtml).join('')}</div>
         <button type="button" id="cs-add-module" class="cs-add"><i class="fa-solid fa-plus"></i> Ajouter un module</button>
 
@@ -728,7 +772,7 @@
           const [icon, label] = API.resourceMeta(r.type);
           const hasUrl = r.url && r.url !== '#';
           const tag = hasUrl ? 'a' : 'div';
-          const attrs = hasUrl ? `href="${esc(r.url)}" target="_blank" rel="noopener"` : '';
+          const attrs = hasUrl ? `href="${esc(API.fileUrl(r.url))}" target="_blank" rel="noopener" ${API.isFile(r.url) ? `data-file="${esc(r.url)}"` : ''}` : '';
           return `<${tag} class="cs-res" data-type="${esc(r.type)}" ${attrs}>
               <span class="cs-res-ico"><i class="fa-solid ${icon}"></i></span>
               <span class="cs-res-name">${esc(r.title)}</span>
@@ -822,6 +866,19 @@
         btn.setAttribute('aria-expanded', String(open));
       });
     });
+    /* Cours non publié : ses fichiers ne s'ouvrent qu'avec le jeton */
+    if (!isPublic) {
+      app.querySelectorAll('[data-file]').forEach((link) => link.addEventListener('click', async (e) => {
+        e.preventDefault();
+        const tab = window.open(''); // ouvert tout de suite, sinon le navigateur bloque la fenêtre
+        try {
+          tab.location = await API.privateFile(link.dataset.file);
+        } catch (err) {
+          tab.close();
+          alert(err.message);
+        }
+      }));
+    }
     window.EvolioReveal.observe(app);
     showManage([course], demo);
   }

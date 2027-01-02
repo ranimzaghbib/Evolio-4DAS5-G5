@@ -15,4 +15,7 @@ public interface CourseRepository extends MongoRepository<Course, String> {
     List<Course> findByInstructorId(String instructorId);
 
     boolean existsByCategoryId(String categoryId);
+
+    // Cours qui contiennent une ressource avec cette adresse
+    List<Course> findByModulesResourcesUrl(String url);
 }

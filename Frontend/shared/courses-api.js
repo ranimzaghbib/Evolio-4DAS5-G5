@@ -70,10 +70,11 @@
      course-service transmet ce jeton à UserService pour vérifier le formateur. */
   async function send(method, path, payload, url = API_URL) {
     const headers = { Authorization: 'Bearer ' + await window.EvolioAuth.token() };
-    if (payload) headers['Content-Type'] = 'application/json';
+    const isForm = payload instanceof FormData; // un fichier : le navigateur écrit lui-même le Content-Type
+    if (payload && !isForm) headers['Content-Type'] = 'application/json';
     let res;
     try {
-      res = await fetch(url + path, { method, headers, body: payload ? JSON.stringify(payload) : undefined });
+      res = await fetch(url + path, { method, headers, body: isForm ? payload : payload ? JSON.stringify(payload) : undefined });
     } catch (e) {
       throw new Error('Le service des cours ne répond pas. Vérifiez que la Gateway (port 8090) est lancée.');
     }
@@ -121,6 +122,25 @@
   const updateCategory = (id, payload) => send('PUT', '/' + encodeURIComponent(id), payload, CATEGORIES_URL);
   const deleteCategory = (id) => send('DELETE', '/' + encodeURIComponent(id), null, CATEGORIES_URL);
 
+  /* Fichiers du PC (PDF ou vidéo) — POST /api/courses/files. Retourne l'adresse à mettre dans la ressource. */
+  const FILES_PATH = '/api/courses/files/';
+  const MAX_FILE_MB = 200;
+  async function uploadFile(file) {
+    if (file.size > MAX_FILE_MB * 1024 * 1024) throw new Error(`Ce fichier est trop grand (${MAX_FILE_MB} Mo maximum).`);
+    const form = new FormData();
+    form.append('file', file);
+    return (await send('POST', '/files', form)).url;
+  }
+  const isFile = (url) => String(url || '').startsWith(FILES_PATH);
+  /* Adresse à ouvrir : un fichier passe par la Gateway, un lien http reste tel quel */
+  const fileUrl = (url) => (isFile(url) ? API_URL + '/files/' + url.slice(FILES_PATH.length) : url);
+  /* Fichier d'un brouillon ou d'un cours archivé : il faut envoyer le jeton, un simple lien ne suffit pas */
+  async function privateFile(url) {
+    const res = await fetch(fileUrl(url), { headers: { Authorization: 'Bearer ' + await window.EvolioAuth.token() } });
+    if (!res.ok) throw new Error("Le fichier n'a pas pu être ouvert.");
+    return URL.createObjectURL(await res.blob());
+  }
+
   const ICONS = {
     VIDEO: ['fa-circle-play', 'Vidéo'], PDF: ['fa-file-pdf', 'PDF'], DOCUMENT: ['fa-file-lines', 'Document'],
     LINK: ['fa-link', 'Lien'], PRESENTATION: ['fa-display', 'Présentation']
@@ -139,6 +159,10 @@
     createCategory,
     updateCategory,
     deleteCategory,
+    uploadFile,
+    isFile,
+    fileUrl,
+    privateFile,
     resourceMeta: (type) => ICONS[type] || ['fa-file', 'Ressource'],
     /* 0, 1, 2 : cycle de couleurs mint / corail / lavande (classes .tone-0..2) */
     tone: (i) => i % 3,
