@@ -33,6 +33,7 @@ public class CourseService {
     private final InstructorVerifier instructorVerifier;
     private final CourseEventPublisher eventPublisher;
     private final CourseAccess courseAccess;
+    private final CourseFileService fileService;
 
     // Filtres optionnels : statut, catégorie ou formateur (un seul à la fois, par ordre de priorité)
     public List<Course> findAll(CourseStatus status, String categoryId, String instructorId) {
@@ -79,8 +80,10 @@ public class CourseService {
         if (course.getStatus() == CourseStatus.ARCHIVED) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Un cours archivé ne peut plus être modifié");
         }
+        List<String> oldFiles = fileService.filesOf(course);
         apply(course, request);
         Course saved = courseRepository.save(course);
+        fileService.deleteUnused(oldFiles);
         // Asynchrone : on prévient quiz-service que le cours a changé
         eventPublisher.publish(CourseEvent.updated(saved));
         return saved;
@@ -89,6 +92,7 @@ public class CourseService {
     public void delete(String id) {
         Course course = findOwned(id);
         courseRepository.delete(course);
+        fileService.deleteUnused(fileService.filesOf(course));
         // Asynchrone : on prévient quiz-service que le cours est supprimé
         eventPublisher.publish(CourseEvent.deleted(course));
     }
