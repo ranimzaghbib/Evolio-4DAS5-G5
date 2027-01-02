@@ -26,8 +26,8 @@
   function priceBadge(c) {
     const p = parseFloat(c.price);
     return (!c.price || p === 0)
-      ? `<span class="cs-tag free"><i class="fa-solid fa-tag"></i> Gratuit</span>`
-      : `<span class="cs-tag price"><i class="fa-solid fa-tag"></i> ${p.toFixed(2).replace('.', ',')} DT</span>`;
+        ? `<span class="cs-tag free"><i class="fa-solid fa-tag"></i> Gratuit</span>`
+        : `<span class="cs-tag price"><i class="fa-solid fa-tag"></i> ${p.toFixed(2).replace('.', ',')} DT</span>`;
   }
 
   /* ---------------- DROITS ---------------- */
@@ -41,7 +41,8 @@
         try {
           if (!window.EvolioAuth.mayBeConnected() || !(await window.EvolioAuth.ready())) return null;
           const { id } = await window.EvolioUser.me();
-          return { id, isAdmin: window.EvolioAuth.user().isAdmin };
+          const { isAdmin, roles } = window.EvolioAuth.user();
+          return { id, isAdmin, isTeacher: roles.includes('TEACHER') };
         } catch (e) {
           return null;
         }
@@ -50,11 +51,11 @@
     return currentUser;
   }
 
-  /* Les anciens cours (formateur "1") n'ont pas de vrai propriétaire : toute personne connectée peut les gérer */
-  const canManage = (c, user) => Boolean(user) && (user.isAdmin || c.instructorId === user.id || !isUserId(c.instructorId));
+  /* Mêmes règles que course-service : ADMIN gère tous les cours, TEACHER seulement les siens */
+  const canManage = (c, user) => Boolean(user) && (user.isAdmin || (user.isTeacher && c.instructorId === user.id));
 
-  /* Catégories : partagées par tous les cours. Pour l'instant, toute personne connectée peut les gérer. */
-  const canManageCategories = (user) => Boolean(user);
+  /* Catégories : partagées par tous les cours, donc gérées par l'ADMIN seulement */
+  const canManageCategories = (user) => Boolean(user) && user.isAdmin;
 
   /* Cours non publiés que la personne connectée peut gérer */
   const mine = (hidden, user) => hidden.filter((c) => canManage(c, user));
@@ -99,7 +100,7 @@
 
   const manageHtml = (c) => (c.status === 'ARCHIVED' ? '' : `
     <a class="btn btn-light" href="index.html?edit=${encodeURIComponent(c.id)}"><i class="fa-solid fa-pen"></i> Modifier</a>`)
-    + Object.entries(ACTIONS).filter(([, a]) => a.status.includes(c.status)).map(([name, a]) => `
+      + Object.entries(ACTIONS).filter(([, a]) => a.status.includes(c.status)).map(([name, a]) => `
     <button type="button" class="btn btn-light cs-${name}" data-action="${name}"><i class="fa-solid ${a.icon}"></i> ${a.label}</button>`).join('');
 
   /* Affiche les boutons de gestion dans les zones .cs-manage des cours autorisés */
@@ -111,7 +112,7 @@
       if (!course || !canManage(course, user)) return;
       box.innerHTML = manageHtml(course);
       box.querySelectorAll('[data-action]').forEach((btn) =>
-        btn.addEventListener('click', () => runAction(btn, course, ACTIONS[btn.dataset.action])));
+          btn.addEventListener('click', () => runAction(btn, course, ACTIONS[btn.dataset.action])));
     });
   }
 
@@ -169,7 +170,7 @@
           <input id="cs-q" type="search" placeholder="Rechercher un cours…" autocomplete="off">
         </label>
         <div class="cs-head-actions">
-        <a class="btn btn-primary" href="index.html?create=1" id="cs-new-course" style="white-space:nowrap;">
+        <a class="btn btn-primary" href="index.html?create=1" id="cs-new-course" style="white-space:nowrap; display:none;">
           <i class="fa-solid fa-plus"></i> Nouveau cours
         </a>
         <a class="btn btn-light" href="index.html?categories=1" id="cs-open-categories" style="white-space:nowrap; display:none;">
@@ -185,6 +186,12 @@
     me().then((user) => {
       const link = document.getElementById('cs-open-categories');
       if (link && canManageCategories(user)) link.style.display = '';
+    });
+
+    /* "Nouveau cours" : pour les formateurs et l'ADMIN */
+    me().then((user) => {
+      const button = document.getElementById('cs-new-course');
+      if (button && user && (user.isAdmin || user.isTeacher)) button.style.display = '';
     });
 
     const { courses, hidden, categories, demo } = await API.load();
@@ -216,7 +223,7 @@
       const term = q.trim().toLowerCase();
       const list = pool();
       const shown = list.filter((c) => (!activeCat || c.categoryId === activeCat)
-        && (!term || (c.title + ' ' + (c.description || '') + ' ' + API.categoryName(c, categories)).toLowerCase().includes(term)));
+          && (!term || (c.title + ' ' + (c.description || '') + ' ' + API.categoryName(c, categories)).toLowerCase().includes(term)));
       const el = document.getElementById('cs-grid');
       if (!shown.length) {
         el.className = 'cs-empty';
@@ -242,7 +249,7 @@
     const tabs = document.getElementById('cs-status');
     const drawTabs = () => {
       tabs.innerHTML = Object.keys(STATUS).filter((k) => counts[k] || k === 'PUBLISHED')
-        .map((k) => `<button type="button" class="cs-chip ${status === k ? 'is-active' : ''}" aria-pressed="${status === k}" data-status="${k}">${STATUS[k].tab} (${counts[k]})</button>`).join('');
+          .map((k) => `<button type="button" class="cs-chip ${status === k ? 'is-active' : ''}" aria-pressed="${status === k}" data-status="${k}">${STATUS[k].tab} (${counts[k]})</button>`).join('');
     };
     const choose = (k) => { status = k; activeCat = ''; drawTabs(); redraw(); };
     tabs.addEventListener('click', (e) => {
@@ -320,7 +327,7 @@
   const value = (el, f) => input(el, f).value.trim();
   const filledResources = (mod) => [...mod.querySelectorAll('.cs-res-form')].filter((r) => value(r, 'title') || value(r, 'url'));
   const filledModules = (box) => [...box.querySelectorAll('.cs-mod-form')]
-    .filter((m) => value(m, 'module-title') || value(m, 'module-desc') || filledResources(m).length);
+      .filter((m) => value(m, 'module-title') || value(m, 'module-desc') || filledResources(m).length);
 
   /* Lit la zone #cs-modules : liste au format ModuleRequest / ResourceRequest du backend.
      L'ordre à l'écran donne la position. */
@@ -329,7 +336,7 @@
       title: value(mod, 'module-title'),
       description: value(mod, 'module-desc') || null,
       resources: filledResources(mod)
-        .map((r) => ({ type: value(r, 'type'), title: value(r, 'title'), url: value(r, 'url'), description: r.dataset.description || null })),
+          .map((r) => ({ type: value(r, 'type'), title: value(r, 'title'), url: value(r, 'url'), description: r.dataset.description || null })),
     }));
   }
 
@@ -427,8 +434,8 @@
       <div class="cs-panel reveal">
         <h2>${course ? 'Modifier le cours' : 'Créer un cours'}</h2>
         <p>${course
-          ? 'Changez les informations, les modules et les ressources, puis enregistrez.'
-          : 'Le cours est créé dans Course Service (MongoDB) avec le statut choisi. Un module est obligatoire pour publier.'}</p>
+        ? 'Changez les informations, les modules et les ressources, puis enregistrez.'
+        : 'Le cours est créé dans Course Service (MongoDB) avec le statut choisi. Un module est obligatoire pour publier.'}</p>
 
         <div class="cs-form-grid">
           <div class="cs-field cs-span2">
@@ -451,7 +458,7 @@
             <select id="cs-cat" class="cs-input">
               ${catOptions || '<option value="">Aucune catégorie disponible</option>'}
             </select>
-            <span class="cs-hint">${cats.length ? 'Les catégories se gèrent dans « Mes cours » → « Catégories ».' : '<a href="index.html?categories=1"><strong>Ajouter une catégorie</strong></a>'}</span>
+            <span class="cs-hint">Les catégories sont ajoutées par un administrateur.</span>
           </div>
           <div class="cs-field">
             <label for="cs-level">Niveau</label>
@@ -606,7 +613,7 @@
     const back = '<a class="cs-back" href="index.html"><i class="fa-solid fa-arrow-left"></i> Tous mes cours</a>';
     if (demo || !canManageCategories(user)) {
       app.innerHTML = back + (demo ? demoBanner() : `<div class="cs-empty"><i class="fa-solid fa-lock"></i>
-        <h3>Connexion nécessaire</h3><p>Connectez-vous pour gérer les catégories. UserService et la Gateway doivent être lancés.</p></div>`);
+        <h3>Réservé aux administrateurs</h3><p>Connectez-vous avec un compte ADMIN pour gérer les catégories. UserService et la Gateway doivent être lancés.</p></div>`);
       return;
     }
 
@@ -717,7 +724,7 @@
   function moduleHtml(m, i) {
     const list = (m.resources || []).slice().sort((a, b) => (a.position || 0) - (b.position || 0));
     const res = list.length
-      ? `<div class="cs-res-list">${list.map((r) => {
+        ? `<div class="cs-res-list">${list.map((r) => {
           const [icon, label] = API.resourceMeta(r.type);
           const hasUrl = r.url && r.url !== '#';
           const tag = hasUrl ? 'a' : 'div';
@@ -729,7 +736,7 @@
               ${hasUrl ? '<i class="fa-solid fa-arrow-up-right-from-square"></i>' : ''}
             </${tag}>`;
         }).join('')}</div>`
-      : `<p class="cs-nores">Aucune ressource dans ce module pour le moment.</p>`;
+        : `<p class="cs-nores">Aucune ressource dans ce module pour le moment.</p>`;
     return `
       <div class="cs-module reveal ${i === 0 ? 'is-open' : ''}">
         <button class="cs-module-btn" type="button" aria-expanded="${i === 0}">

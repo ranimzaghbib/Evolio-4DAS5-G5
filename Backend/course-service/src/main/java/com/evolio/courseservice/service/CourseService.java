@@ -13,6 +13,7 @@ import com.evolio.courseservice.messaging.CourseEvent;
 import com.evolio.courseservice.messaging.CourseEventPublisher;
 import com.evolio.courseservice.repository.CategoryRepository;
 import com.evolio.courseservice.repository.CourseRepository;
+import com.evolio.courseservice.security.CourseAccess;
 import lombok.RequiredArgsConstructor;
 import org.bson.types.ObjectId;
 import org.springframework.http.HttpStatus;
@@ -31,24 +32,38 @@ public class CourseService {
     private final CategoryRepository categoryRepository;
     private final InstructorVerifier instructorVerifier;
     private final CourseEventPublisher eventPublisher;
+    private final CourseAccess courseAccess;
 
     // Filtres optionnels : statut, catégorie ou formateur (un seul à la fois, par ordre de priorité)
     public List<Course> findAll(CourseStatus status, String categoryId, String instructorId) {
         if (status != null) {
-            return courseRepository.findByStatus(status);
+            return courseAccess.visible(courseRepository.findByStatus(status));
         }
         if (categoryId != null) {
-            return courseRepository.findByCategoryId(categoryId);
+            return courseAccess.visible(courseRepository.findByCategoryId(categoryId));
         }
         if (instructorId != null) {
-            return courseRepository.findByInstructorId(instructorId);
+            return courseAccess.visible(courseRepository.findByInstructorId(instructorId));
         }
-        return courseRepository.findAll();
+        return courseAccess.visible(courseRepository.findAll());
     }
 
+    // Un brouillon ou un cours archivé est "introuvable" (404) pour ceux qui n'ont pas le droit de le voir
     public Course findById(String id) {
         return courseRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cours introuvable : " + id));
+                .filter(course -> !courseAccess.visible(List.of(course)).isEmpty())
+                .orElseThrow(() -> notFound(id));
+    }
+
+    // Pour modifier, supprimer, publier, archiver : il faut être le formateur du cours, ou ADMIN
+    private Course findOwned(String id) {
+        Course course = courseRepository.findById(id).orElseThrow(() -> notFound(id));
+        courseAccess.checkOwner(course);
+        return course;
+    }
+
+    private ResponseStatusException notFound(String id) {
+        return new ResponseStatusException(HttpStatus.NOT_FOUND, "Cours introuvable : " + id);
     }
 
     // Un nouveau cours est toujours créé en brouillon
@@ -60,7 +75,7 @@ public class CourseService {
     }
 
     public Course update(String id, CourseRequest request) {
-        Course course = findById(id);
+        Course course = findOwned(id);
         if (course.getStatus() == CourseStatus.ARCHIVED) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Un cours archivé ne peut plus être modifié");
         }
@@ -72,14 +87,14 @@ public class CourseService {
     }
 
     public void delete(String id) {
-        Course course = findById(id);
+        Course course = findOwned(id);
         courseRepository.delete(course);
         // Asynchrone : on prévient quiz-service que le cours est supprimé
         eventPublisher.publish(CourseEvent.deleted(course));
     }
 
     public Course publish(String id) {
-        Course course = findById(id);
+        Course course = findOwned(id);
         if (course.getStatus() == CourseStatus.ARCHIVED) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Un cours archivé ne peut pas être publié");
         }
@@ -97,7 +112,7 @@ public class CourseService {
     }
 
     public Course archive(String id) {
-        Course course = findById(id);
+        Course course = findOwned(id);
         if (course.getStatus() == CourseStatus.ARCHIVED) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Le cours est déjà archivé");
         }
@@ -114,7 +129,7 @@ public class CourseService {
     // Un cours désarchivé redevient un brouillon : le formateur le vérifie, puis le publie.
     // Aucun événement ici : CoursePublished part au moment de la publication.
     public Course unarchive(String id) {
-        Course course = findById(id);
+        Course course = findOwned(id);
         if (course.getStatus() != CourseStatus.ARCHIVED) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Seul un cours archivé peut être désarchivé");
         }

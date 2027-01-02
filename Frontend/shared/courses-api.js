@@ -26,9 +26,14 @@
     if (cache) return cache;
     cache = (async () => {
       try {
+        /* Avec le jeton, course-service renvoie aussi les brouillons et archivés de la personne connectée */
+        const headers = {};
+        if (window.EvolioAuth && window.EvolioAuth.mayBeConnected()) {
+          try { headers.Authorization = 'Bearer ' + await window.EvolioAuth.token(); } catch (e) { /* visiteur */ }
+        }
         const ctrl = new AbortController();
         const t = setTimeout(() => ctrl.abort(), 4000);
-        const res = await fetch(API_URL, { signal: ctrl.signal });
+        const res = await fetch(API_URL, { headers, signal: ctrl.signal });
         clearTimeout(t);
         if (!res.ok) throw new Error('HTTP ' + res.status);
         /* Corps lu en texte puis parsé : évite "Unexpected end of JSON input"
@@ -57,6 +62,7 @@
   /* Réponses de la Gateway elle-même (sans message de course-service) */
   const MESSAGES = {
     401: 'Votre session a expiré. Reconnectez-vous.',
+    403: "Vous n'avez pas le droit de faire cette action.",
     503: 'Le service des cours ne répond pas. Vérifiez que course-service est lancé, puis attendez quelques secondes.'
   };
 
@@ -75,7 +81,7 @@
     const body = text ? JSON.parse(text) : null;
     if (!res.ok) {
       const err = new Error(
-        (body && (body.detail || body.message)) || MESSAGES[res.status] || (body && body.error) || 'Erreur HTTP ' + res.status
+          (body && (body.detail || body.message)) || MESSAGES[res.status] || (body && body.error) || 'Erreur HTTP ' + res.status
       );
       err.httpStatus = res.status;
       err.fields = (body && body.errors) || {}; // { champ : message }, rempli par course-service
