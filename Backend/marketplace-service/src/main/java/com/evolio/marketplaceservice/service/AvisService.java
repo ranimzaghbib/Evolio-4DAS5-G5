@@ -38,8 +38,8 @@ public class AvisService {
      * - La note doit être entre 1 et 5
      */
     public AvisDTO creerAvis(AvisDTO avisDTO) {
-        log.info("Création d'un avis pour le produit ID: {} par l'acheteur ID: {}", 
-                avisDTO.getProduitId(), avisDTO.getAcheteurId());
+        log.info("Création d'un avis pour le produit ID: {} par l'acheteur Keycloak ID: {}", 
+                avisDTO.getProduitId(), avisDTO.getAcheteurKeycloakId());
         
         // Vérifier que le produit existe
         Produit produit = produitRepository.findById(avisDTO.getProduitId())
@@ -47,7 +47,7 @@ public class AvisService {
         
         // Vérifier que l'acheteur a acheté ce produit
         boolean aAchete = commandeRepository.hasAlreadyPurchased(
-                avisDTO.getAcheteurId(), 
+                avisDTO.getAcheteurKeycloakId(), 
                 avisDTO.getProduitId()
         );
         
@@ -57,7 +57,7 @@ public class AvisService {
         
         // Vérifier que l'acheteur n'a pas déjà laissé un avis
         boolean dejaCommente = avisRepository.hasAlreadyReviewed(
-                avisDTO.getAcheteurId(), 
+                avisDTO.getAcheteurKeycloakId(), 
                 avisDTO.getProduitId()
         );
         
@@ -68,7 +68,7 @@ public class AvisService {
         // Créer l'avis
         Avis avis = Avis.builder()
                 .produitId(avisDTO.getProduitId())
-                .acheteurId(avisDTO.getAcheteurId())
+                .acheteurKeycloakId(avisDTO.getAcheteurKeycloakId())
                 .note(avisDTO.getNote())
                 .commentaire(avisDTO.getCommentaire())
                 .build();
@@ -83,14 +83,14 @@ public class AvisService {
      * Modifier un avis existant
      * Seul l'acheteur qui a créé l'avis peut le modifier
      */
-    public AvisDTO modifierAvis(Long id, AvisDTO avisDTO, Long acheteurId) {
+    public AvisDTO modifierAvis(Long id, AvisDTO avisDTO, String acheteurKeycloakId) {
         log.info("Modification de l'avis ID: {}", id);
         
         Avis avis = avisRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Avis", "id", id));
         
         // Vérifier que c'est bien l'acheteur qui a créé l'avis
-        if (!avis.getAcheteurId().equals(acheteurId)) {
+        if (!avis.getAcheteurKeycloakId().equals(acheteurKeycloakId)) {
             throw new BusinessException("Vous n'êtes pas autorisé à modifier cet avis");
         }
         
@@ -109,14 +109,14 @@ public class AvisService {
      * Supprimer un avis
      * Seul l'acheteur qui a créé l'avis peut le supprimer
      */
-    public void supprimerAvis(Long id, Long acheteurId) {
+    public void supprimerAvis(Long id, String acheteurKeycloakId) {
         log.info("Suppression de l'avis ID: {}", id);
         
         Avis avis = avisRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Avis", "id", id));
         
         // Vérifier que c'est bien l'acheteur qui a créé l'avis
-        if (!avis.getAcheteurId().equals(acheteurId)) {
+        if (!avis.getAcheteurKeycloakId().equals(acheteurKeycloakId)) {
             throw new BusinessException("Vous n'êtes pas autorisé à supprimer cet avis");
         }
         
@@ -158,10 +158,10 @@ public class AvisService {
      * Récupérer tous les avis d'un acheteur
      */
     @Transactional(readOnly = true)
-    public List<AvisDTO> getAvisByAcheteur(Long acheteurId) {
-        log.info("Récupération des avis de l'acheteur ID: {}", acheteurId);
+    public List<AvisDTO> getAvisByAcheteur(String acheteurKeycloakId) {
+        log.info("Récupération des avis de l'acheteur Keycloak ID: {}", acheteurKeycloakId);
         
-        return avisRepository.findByAcheteurId(acheteurId).stream()
+        return avisRepository.findByAcheteurKeycloakId(acheteurKeycloakId).stream()
                 .map(avis -> {
                     Produit produit = produitRepository.findById(avis.getProduitId()).orElse(null);
                     return convertToDTO(avis, produit);
@@ -193,9 +193,9 @@ public class AvisService {
      * (il doit avoir acheté le produit et ne pas avoir déjà laissé d'avis)
      */
     @Transactional(readOnly = true)
-    public boolean peutLaisserAvis(Long acheteurId, Long produitId) {
-        boolean aAchete = commandeRepository.hasAlreadyPurchased(acheteurId, produitId);
-        boolean dejaCommente = avisRepository.hasAlreadyReviewed(acheteurId, produitId);
+    public boolean peutLaisserAvis(String acheteurKeycloakId, Long produitId) {
+        boolean aAchete = commandeRepository.hasAlreadyPurchased(acheteurKeycloakId, produitId);
+        boolean dejaCommente = avisRepository.hasAlreadyReviewed(acheteurKeycloakId, produitId);
         
         return aAchete && !dejaCommente;
     }
@@ -207,7 +207,7 @@ public class AvisService {
         AvisDTO dto = AvisDTO.builder()
                 .id(avis.getId())
                 .produitId(avis.getProduitId())
-                .acheteurId(avis.getAcheteurId())
+                .acheteurKeycloakId(avis.getAcheteurKeycloakId())
                 .note(avis.getNote())
                 .commentaire(avis.getCommentaire())
                 .dateCreation(avis.getDateCreation())

@@ -17,8 +17,8 @@ import java.util.List;
 @Repository
 public interface ProduitRepository extends JpaRepository<Produit, Long> {
     
-    // Rechercher les produits par vendeur
-    List<Produit> findByVendeurId(Long vendeurId);
+    // Rechercher les produits par vendeur (UUID Keycloak)
+    List<Produit> findByVendeurKeycloakId(String vendeurKeycloakId);
     
     // Rechercher les produits par statut
     List<Produit> findByStatut(StatutProduit statut);
@@ -47,7 +47,7 @@ public interface ProduitRepository extends JpaRepository<Produit, Long> {
     @Query("SELECT p FROM Produit p WHERE p.statut = 'PUBLIE' ORDER BY p.dateCreation DESC")
     List<Produit> findAllPublished();
     
-    // Compter les produits d'un vendeur par statut
-    @Query("SELECT COUNT(p) FROM Produit p WHERE p.vendeurId = :vendeurId AND p.statut = :statut")
-    Long countByVendeurIdAndStatut(@Param("vendeurId") Long vendeurId, @Param("statut") StatutProduit statut);
+    // Compter les produits d'un vendeur par statut (UUID Keycloak)
+    @Query("SELECT COUNT(p) FROM Produit p WHERE p.vendeurKeycloakId = :vendeurKeycloakId AND p.statut = :statut")
+    Long countByVendeurKeycloakIdAndStatut(@Param("vendeurKeycloakId") String vendeurKeycloakId, @Param("statut") StatutProduit statut);
 }

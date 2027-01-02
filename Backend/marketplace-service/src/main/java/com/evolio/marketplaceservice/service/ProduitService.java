@@ -34,13 +34,13 @@ public class ProduitService {
     /**
      * Créer un nouveau produit (statut BROUILLON par défaut)
      * Seul un enseignant peut créer un produit
-     * Note : La vérification du rôle PROF doit être faite par le frontend ou l'API Gateway
+     * Note : La vérification du rôle TEACHER doit être faite par @PreAuthorize
      */
     public ProduitDTO creerProduit(ProduitDTO produitDTO) {
         log.info("Création d'un nouveau produit : {}", produitDTO.getTitre());
         
         Produit produit = Produit.builder()
-                .vendeurId(produitDTO.getVendeurId())
+                .vendeurKeycloakId(produitDTO.getVendeurKeycloakId())
                 .titre(produitDTO.getTitre())
                 .description(produitDTO.getDescription())
                 .type(produitDTO.getType())
@@ -62,14 +62,14 @@ public class ProduitService {
      * Modifier un produit
      * Règle : seul le vendeur peut modifier son produit, et uniquement s'il est en BROUILLON
      */
-    public ProduitDTO modifierProduit(Long id, ProduitDTO produitDTO, Long vendeurId) {
+    public ProduitDTO modifierProduit(Long id, ProduitDTO produitDTO, String vendeurKeycloakId) {
         log.info("Modification du produit ID: {}", id);
         
         Produit produit = produitRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Produit", "id", id));
         
         // Vérifier que c'est bien le vendeur
-        if (!produit.getVendeurId().equals(vendeurId)) {
+        if (!produit.getVendeurKeycloakId().equals(vendeurKeycloakId)) {
             throw new BusinessException("Vous n'êtes pas autorisé à modifier ce produit");
         }
         
@@ -98,14 +98,14 @@ public class ProduitService {
      * Soumettre un produit pour validation (BROUILLON -> EN_ATTENTE)
      * Seul le vendeur peut soumettre son produit
      */
-    public ProduitDTO soumettrePourValidation(Long id, Long vendeurId) {
+    public ProduitDTO soumettrePourValidation(Long id, String vendeurKeycloakId) {
         log.info("Soumission du produit ID: {} pour validation", id);
         
         Produit produit = produitRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Produit", "id", id));
         
         // Vérifier que c'est bien le vendeur
-        if (!produit.getVendeurId().equals(vendeurId)) {
+        if (!produit.getVendeurKeycloakId().equals(vendeurKeycloakId)) {
             throw new BusinessException("Vous n'êtes pas autorisé à soumettre ce produit");
         }
         
@@ -168,14 +168,14 @@ public class ProduitService {
     /**
      * Archiver un produit (PUBLIE -> ARCHIVE)
      */
-    public ProduitDTO archiverProduit(Long id, Long vendeurId) {
+    public ProduitDTO archiverProduit(Long id, String vendeurKeycloakId) {
         log.info("Archivage du produit ID: {}", id);
         
         Produit produit = produitRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Produit", "id", id));
         
         // Vérifier que c'est bien le vendeur
-        if (!produit.getVendeurId().equals(vendeurId)) {
+        if (!produit.getVendeurKeycloakId().equals(vendeurKeycloakId)) {
             throw new BusinessException("Vous n'êtes pas autorisé à archiver ce produit");
         }
         
@@ -188,10 +188,42 @@ public class ProduitService {
     
     /**
      * Récupérer un produit par ID
+     * 
+     * Règles de visibilité:
+     * - Produit PUBLIE: accessible à tous
+     * - Produit BROUILLON/EN_ATTENTE/REFUSE: accessible uniquement au propriétaire ou ADMIN
+     * 
+     * @param id ID du produit
+     * @param currentUserKeycloakId Keycloak ID de l'utilisateur connecté (null si non-authentifié)
+     * @param isAdmin true si l'utilisateur est ADMIN
+     * @return Le DTO du produit
+     * @throws ResourceNotFoundException si le produit n'existe pas ou n'est pas accessible
      */
     @Transactional(readOnly = true)
-    public ProduitDTO getProduitById(Long id) {
+    public ProduitDTO getProduitById(Long id, String currentUserKeycloakId, boolean isAdmin) {
         log.info("Récupération du produit ID: {}", id);
+        
+        Produit produit = produitRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Produit", "id", id));
+        
+        // Vérifier l'accès au produit
+        if (produit.getStatut() != StatutProduit.PUBLIE) {
+            // Produit privé: uniquement propriétaire ou ADMIN peuvent y accéder
+            if (!isAdmin && (currentUserKeycloakId == null || !produit.getVendeurKeycloakId().equals(currentUserKeycloakId))) {
+                throw new ResourceNotFoundException("Produit", "id", id);
+            }
+        }
+        
+        return convertToDTO(produit);
+    }
+    
+    /**
+     * DEPRECATED: Utiliser getProduitById(Long id, Long currentUserId, boolean isAdmin) à la place
+     */
+    @Deprecated
+    @Transactional(readOnly = true)
+    public ProduitDTO getProduitById(Long id) {
+        log.info("Récupération du produit ID: {} (deprecated)", id);
         
         Produit produit = produitRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Produit", "id", id));
@@ -215,10 +247,10 @@ public class ProduitService {
      * Récupérer les produits d'un vendeur
      */
     @Transactional(readOnly = true)
-    public List<ProduitDTO> getProduitsByVendeur(Long vendeurId) {
-        log.info("Récupération des produits du vendeur ID: {}", vendeurId);
+    public List<ProduitDTO> getProduitsByVendeur(String vendeurKeycloakId) {
+        log.info("Récupération des produits du vendeur Keycloak ID: {}", vendeurKeycloakId);
         
-        return produitRepository.findByVendeurId(vendeurId).stream()
+        return produitRepository.findByVendeurKeycloakId(vendeurKeycloakId).stream()
                 .map(this::convertToDTO)
                 .collect(Collectors.toList());
     }
@@ -266,7 +298,7 @@ public class ProduitService {
     private ProduitDTO convertToDTO(Produit produit) {
         ProduitDTO dto = ProduitDTO.builder()
                 .id(produit.getId())
-                .vendeurId(produit.getVendeurId())
+                .vendeurKeycloakId(produit.getVendeurKeycloakId())
                 .titre(produit.getTitre())
                 .description(produit.getDescription())
                 .type(produit.getType())

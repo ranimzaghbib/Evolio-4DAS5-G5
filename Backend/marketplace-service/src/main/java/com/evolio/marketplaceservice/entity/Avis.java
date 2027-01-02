@@ -15,7 +15,7 @@ import java.time.LocalDateTime;
  */
 @Entity
 @Table(name = "avis", uniqueConstraints = {
-    @UniqueConstraint(columnNames = {"produit_id", "acheteur_id"})
+    @UniqueConstraint(columnNames = {"produit_id", "acheteur_keycloak_id"})
 })
 @Data
 @NoArgsConstructor
@@ -31,9 +31,9 @@ public class Avis {
     @Column(name = "produit_id", nullable = false)
     private Long produitId;
     
-    // ID de l'apprenant qui laisse l'avis (référence vers user-service)
-    @Column(name = "acheteur_id", nullable = false)
-    private Long acheteurId;
+    // UUID Keycloak de l'apprenant qui laisse l'avis (référence vers UserService)
+    @Column(name = "acheteur_keycloak_id", nullable = false, length = 36)
+    private String acheteurKeycloakId;
     
     // Note de 1 à 5
     @Column(nullable = false)

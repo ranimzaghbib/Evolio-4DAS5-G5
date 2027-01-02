@@ -26,9 +26,9 @@ public class Produit {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     
-    // ID de l'enseignant qui vend ce produit (référence vers user-service)
-    @Column(name = "vendeur_id", nullable = false)
-    private Long vendeurId;
+    // UUID Keycloak de l'enseignant qui vend ce produit (référence vers UserService)
+    @Column(name = "vendeur_keycloak_id", nullable = false, length = 36)
+    private String vendeurKeycloakId;
     
     @Column(nullable = false, length = 200)
     private String titre;

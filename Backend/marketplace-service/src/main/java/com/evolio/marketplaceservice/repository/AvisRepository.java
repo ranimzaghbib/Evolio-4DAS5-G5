@@ -19,15 +19,15 @@ public interface AvisRepository extends JpaRepository<Avis, Long> {
     // Rechercher tous les avis d'un produit
     List<Avis> findByProduitIdOrderByDateCreationDesc(Long produitId);
     
-    // Rechercher tous les avis d'un acheteur
-    List<Avis> findByAcheteurId(Long acheteurId);
+    // Rechercher tous les avis d'un acheteur (UUID Keycloak)
+    List<Avis> findByAcheteurKeycloakId(String acheteurKeycloakId);
     
-    // Vérifier si un acheteur a déjà laissé un avis pour un produit
-    @Query("SELECT COUNT(a) > 0 FROM Avis a WHERE a.acheteurId = :acheteurId AND a.produitId = :produitId")
-    boolean hasAlreadyReviewed(@Param("acheteurId") Long acheteurId, @Param("produitId") Long produitId);
+    // Vérifier si un acheteur a déjà laissé un avis pour un produit (UUID Keycloak)
+    @Query("SELECT COUNT(a) > 0 FROM Avis a WHERE a.acheteurKeycloakId = :acheteurKeycloakId AND a.produitId = :produitId")
+    boolean hasAlreadyReviewed(@Param("acheteurKeycloakId") String acheteurKeycloakId, @Param("produitId") Long produitId);
     
-    // Trouver un avis spécifique (acheteur + produit)
-    Optional<Avis> findByAcheteurIdAndProduitId(Long acheteurId, Long produitId);
+    // Trouver un avis spécifique (acheteur + produit) - UUID Keycloak
+    Optional<Avis> findByAcheteurKeycloakIdAndProduitId(String acheteurKeycloakId, Long produitId);
     
     // Calculer la note moyenne d'un produit
     @Query("SELECT AVG(a.note) FROM Avis a WHERE a.produitId = :produitId")

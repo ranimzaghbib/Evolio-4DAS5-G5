@@ -37,11 +37,11 @@ public class CommandeService {
      * - Le produit doit être PUBLIE
      * - L'acheteur ne peut pas acheter son propre produit
      * - L'acheteur ne peut pas acheter deux fois le même produit
-     * Note : La vérification du rôle ETUDIANT doit être faite par le frontend ou l'API Gateway
+     * Note : La vérification du rôle STUDENT/TEACHER doit être faite par @PreAuthorize
      */
     public CommandeDTO creerCommande(CommandeDTO commandeDTO) {
-        log.info("Création d'une commande pour l'acheteur ID: {} et produit ID: {}", 
-                commandeDTO.getAcheteurId(), commandeDTO.getProduitId());
+        log.info("Création d'une commande pour l'acheteur Keycloak ID: {} et produit ID: {}", 
+                commandeDTO.getAcheteurKeycloakId(), commandeDTO.getProduitId());
         
         // Récupérer le produit
         Produit produit = produitRepository.findById(commandeDTO.getProduitId())
@@ -53,13 +53,13 @@ public class CommandeService {
         }
         
         // Vérifier que l'acheteur n'est pas le vendeur
-        if (produit.getVendeurId().equals(commandeDTO.getAcheteurId())) {
+        if (produit.getVendeurKeycloakId().equals(commandeDTO.getAcheteurKeycloakId())) {
             throw new BusinessException("Vous ne pouvez pas acheter votre propre produit");
         }
         
         // Vérifier que l'acheteur n'a pas déjà acheté ce produit
         boolean dejaAchete = commandeRepository.hasAlreadyPurchased(
-                commandeDTO.getAcheteurId(), 
+                commandeDTO.getAcheteurKeycloakId(), 
                 commandeDTO.getProduitId()
         );
         
@@ -69,7 +69,7 @@ public class CommandeService {
         
         // Créer la commande avec le statut EN_ATTENTE
         Commande commande = Commande.builder()
-                .acheteurId(commandeDTO.getAcheteurId())
+                .acheteurKeycloakId(commandeDTO.getAcheteurKeycloakId())
                 .produitId(commandeDTO.getProduitId())
                 .montant(produit.getPrix())
                 .statut(StatutCommande.EN_ATTENTE)
@@ -127,14 +127,14 @@ public class CommandeService {
      * Annuler une commande
      * Seules les commandes EN_ATTENTE peuvent être annulées
      */
-    public CommandeDTO annulerCommande(Long commandeId, Long acheteurId) {
-        log.info("Annulation de la commande ID: {} par l'acheteur ID: {}", commandeId, acheteurId);
+    public CommandeDTO annulerCommande(Long commandeId, String acheteurKeycloakId) {
+        log.info("Annulation de la commande ID: {} par l'acheteur Keycloak ID: {}", commandeId, acheteurKeycloakId);
         
         Commande commande = commandeRepository.findById(commandeId)
                 .orElseThrow(() -> new ResourceNotFoundException("Commande", "id", commandeId));
         
         // Vérifier que c'est bien l'acheteur
-        if (!commande.getAcheteurId().equals(acheteurId)) {
+        if (!commande.getAcheteurKeycloakId().equals(acheteurKeycloakId)) {
             throw new BusinessException("Vous n'êtes pas autorisé à annuler cette commande");
         }
         
@@ -169,10 +169,10 @@ public class CommandeService {
      * Récupérer toutes les commandes d'un acheteur
      */
     @Transactional(readOnly = true)
-    public List<CommandeDTO> getCommandesByAcheteur(Long acheteurId) {
-        log.info("Récupération des commandes de l'acheteur ID: {}", acheteurId);
+    public List<CommandeDTO> getCommandesByAcheteur(String acheteurKeycloakId) {
+        log.info("Récupération des commandes de l'acheteur Keycloak ID: {}", acheteurKeycloakId);
         
-        return commandeRepository.findByAcheteurIdOrderByDateCreationDesc(acheteurId).stream()
+        return commandeRepository.findByAcheteurKeycloakIdOrderByDateCreationDesc(acheteurKeycloakId).stream()
                 .map(commande -> {
                     Produit produit = produitRepository.findById(commande.getProduitId()).orElse(null);
                     return convertToDTO(commande, produit);
@@ -184,10 +184,10 @@ public class CommandeService {
      * Récupérer les commandes payées d'un acheteur (sa bibliothèque)
      */
     @Transactional(readOnly = true)
-    public List<CommandeDTO> getBibliotheque(Long acheteurId) {
-        log.info("Récupération de la bibliothèque de l'acheteur ID: {}", acheteurId);
+    public List<CommandeDTO> getBibliotheque(String acheteurKeycloakId) {
+        log.info("Récupération de la bibliothèque de l'acheteur Keycloak ID: {}", acheteurKeycloakId);
         
-        return commandeRepository.findByAcheteurIdAndStatut(acheteurId, StatutCommande.PAYEE).stream()
+        return commandeRepository.findByAcheteurKeycloakIdAndStatut(acheteurKeycloakId, StatutCommande.PAYEE).stream()
                 .map(commande -> {
                     Produit produit = produitRepository.findById(commande.getProduitId()).orElse(null);
                     return convertToDTO(commande, produit);
@@ -200,8 +200,8 @@ public class CommandeService {
      * (il doit avoir une commande PAYEE pour ce produit)
      */
     @Transactional(readOnly = true)
-    public boolean peutTelecharger(Long acheteurId, Long produitId) {
-        return commandeRepository.hasAlreadyPurchased(acheteurId, produitId);
+    public boolean peutTelecharger(String acheteurKeycloakId, Long produitId) {
+        return commandeRepository.hasAlreadyPurchased(acheteurKeycloakId, produitId);
     }
     
     /**
@@ -209,11 +209,11 @@ public class CommandeService {
      * Règle : l'acheteur doit avoir une commande PAYEE pour ce produit
      */
     @Transactional(readOnly = true)
-    public String telechargerProduit(Long produitId, Long acheteurId) {
-        log.info("Téléchargement du produit ID: {} par l'acheteur ID: {}", produitId, acheteurId);
+    public String telechargerProduit(Long produitId, String acheteurKeycloakId) {
+        log.info("Téléchargement du produit ID: {} par l'acheteur Keycloak ID: {}", produitId, acheteurKeycloakId);
         
         // Vérifier que l'acheteur a acheté ce produit
-        boolean aAchete = commandeRepository.hasAlreadyPurchased(acheteurId, produitId);
+        boolean aAchete = commandeRepository.hasAlreadyPurchased(acheteurKeycloakId, produitId);
         
         if (!aAchete) {
             throw new BusinessException("Vous devez acheter ce produit avant de pouvoir le télécharger");
@@ -233,7 +233,7 @@ public class CommandeService {
     private CommandeDTO convertToDTO(Commande commande, Produit produit) {
         CommandeDTO dto = CommandeDTO.builder()
                 .id(commande.getId())
-                .acheteurId(commande.getAcheteurId())
+                .acheteurKeycloakId(commande.getAcheteurKeycloakId())
                 .produitId(commande.getProduitId())
                 .montant(commande.getMontant())
                 .statut(commande.getStatut())
@@ -245,7 +245,7 @@ public class CommandeService {
         if (produit != null) {
             dto.setTitreProduit(produit.getTitre());
             dto.setTypeProduit(produit.getType());
-            dto.setVendeurId(produit.getVendeurId());
+            dto.setVendeurKeycloakId(produit.getVendeurKeycloakId());
         }
         
         return dto;

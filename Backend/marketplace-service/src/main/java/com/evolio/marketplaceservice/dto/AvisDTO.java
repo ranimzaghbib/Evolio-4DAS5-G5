@@ -24,7 +24,7 @@ public class AvisDTO {
     private Long produitId;
     
     @NotNull(message = "L'ID de l'acheteur est obligatoire")
-    private Long acheteurId;
+    private String acheteurKeycloakId;
     
     @NotNull(message = "La note est obligatoire")
     @Min(value = 1, message = "La note minimum est 1")

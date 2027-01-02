@@ -24,7 +24,7 @@ public class CommandeDTO {
     private Long id;
     
     @NotNull(message = "L'ID de l'acheteur est obligatoire")
-    private Long acheteurId;
+    private String acheteurKeycloakId;
     
     @NotNull(message = "L'ID du produit est obligatoire")
     private Long produitId;
@@ -40,5 +40,5 @@ public class CommandeDTO {
     // Informations supplémentaires (non stockées en base)
     private String titreProduit;
     private TypeProduit typeProduit;
-    private Long vendeurId;
+    private String vendeurKeycloakId;
 }

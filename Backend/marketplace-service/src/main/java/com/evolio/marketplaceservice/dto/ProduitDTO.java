@@ -3,6 +3,7 @@ package com.evolio.marketplaceservice.dto;
 import com.evolio.marketplaceservice.entity.StatutProduit;
 import com.evolio.marketplaceservice.entity.TypeProduit;
 import jakarta.validation.constraints.*;
+import jakarta.annotation.Nullable;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -23,8 +24,8 @@ public class ProduitDTO {
     
     private Long id;
     
-    @NotNull(message = "L'ID du vendeur est obligatoire")
-    private Long vendeurId;
+    @Nullable
+    private String vendeurKeycloakId;
     
     @NotBlank(message = "Le titre est obligatoire")
     @Size(max = 200, message = "Le titre ne peut pas dépasser 200 caractères")

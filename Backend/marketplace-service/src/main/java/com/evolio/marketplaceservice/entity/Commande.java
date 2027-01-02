@@ -26,9 +26,9 @@ public class Commande {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     
-    // ID de l'apprenant qui achète (référence vers user-service)
-    @Column(name = "acheteur_id", nullable = false)
-    private Long acheteurId;
+    // UUID Keycloak de l'apprenant qui achète (référence vers UserService)
+    @Column(name = "acheteur_keycloak_id", nullable = false, length = 36)
+    private String acheteurKeycloakId;
     
     // ID du produit acheté
     @Column(name = "produit_id", nullable = false)
