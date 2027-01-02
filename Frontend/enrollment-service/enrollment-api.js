@@ -51,12 +51,26 @@
      Lève une Error avec { httpStatus, message, raw }
      afin que les appelants puissent distinguer les codes
      métier (402, 409) des erreurs réseau.
+
+     Le jeton Keycloak est injecté automatiquement si l'utilisateur
+     est connecté (window.EvolioAuth chargé par navbar.js).
+     Si l'utilisateur n'est pas connecté, la requête part sans
+     Authorization — la Gateway renverra 401 sur les routes protégées.
   ---------------------------------------------------------- */
   async function request(path, options = {}) {
+    /* Jeton Keycloak : tenté silencieusement, jamais bloquant */
+    let authHeader = {};
+    try {
+      if (window.EvolioAuth && window.EvolioAuth.mayBeConnected()) {
+        const tok = await window.EvolioAuth.token();
+        if (tok) authHeader = { Authorization: 'Bearer ' + tok };
+      }
+    } catch (e) { /* non connecté ou Keycloak indisponible : on continue sans jeton */ }
+
     let res;
     try {
       res = await fetch(API_URL + path, {
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...authHeader },
         ...options,
       });
     } catch (networkErr) {

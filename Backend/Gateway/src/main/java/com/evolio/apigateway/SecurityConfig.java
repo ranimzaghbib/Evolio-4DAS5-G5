@@ -51,8 +51,12 @@ public class SecurityConfig {
                         // Catalogue des cours : lecture publique ; créer, modifier et supprimer demandent un jeton
                         .pathMatchers(HttpMethod.GET, "/courses/api/courses/**", "/courses/api/categories/**").permitAll()
                         .pathMatchers(HttpMethod.GET, "/courses/swagger-ui/**", "/courses/v3/api-docs/**").permitAll()
-                        // Enrollment : microservice sans Keycloak (learnerId manuel, pas d'authentification)
-                        .pathMatchers("/enrollments/**").permitAll()
+                        // Enrollment — Swagger (futur) : public comme les autres services
+                        .pathMatchers(HttpMethod.GET, "/enrollments/swagger-ui/**", "/enrollments/v3/api-docs/**").permitAll()
+                        // Enrollment — Coupons : réservés à l'administrateur
+                        .pathMatchers("/enrollments/api/coupons", "/enrollments/api/coupons/**").hasRole(ADMIN)
+                        // Enrollment — Tout le reste : jeton valide requis (tout rôle)
+                        .pathMatchers("/enrollments/**").authenticated()
                         .pathMatchers("/quizzes/swagger-ui.html", "/quizzes/swagger-ui/**", "/quizzes/v3/api-docs/**").permitAll()
 
                         // ---------- Permissions par rôle (rôles du realm Keycloak) ----------
