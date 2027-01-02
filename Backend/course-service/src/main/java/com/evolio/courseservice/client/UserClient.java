@@ -8,6 +8,10 @@ import org.springframework.web.bind.annotation.PathVariable;
 @FeignClient(name = "USERSERVICE", path = "/api/users", configuration = FeignTokenInterceptor.class)
 public interface UserClient {
 
+    // La personne connectée (d'après son jeton)
+    @GetMapping("/me")
+    UserDTO getMe();
+
     @GetMapping("/{id}")
     UserDTO getUserById(@PathVariable("id") String id);
 }
